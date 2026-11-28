@@ -3,9 +3,9 @@
 alter table public.messages
   add column if not exists client_message_id uuid;
 
-create unique index if not exists messages_sender_client_message_unique
-  on public.messages (sender_profile_id, client_message_id)
-  where client_message_id is not null;
+drop index if exists public.messages_sender_client_message_unique;
+create unique index messages_sender_client_message_unique
+  on public.messages (sender_profile_id, client_message_id);
 
 comment on column public.messages.client_message_id is
   'Client-generated idempotency key. Reused on retries so one logical send creates at most one row.';
