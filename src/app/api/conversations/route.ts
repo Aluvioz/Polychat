@@ -14,15 +14,22 @@ function json(status: number, body: Record<string, unknown>) {
 }
 
 export async function GET(request: NextRequest) {
-  const authorization = await authorizeNextRequest(request, { allowedRoles: ["user"] });
+  const authorization = await authorizeNextRequest(request, {
+    allowedRoles: ["user"],
+    preserveSessionOnForbidden: true,
+  });
   if (!authorization.authorized || !authorization.session) {
-    return json(authorization.status, {
+    const response = json(authorization.status, {
+      ...(authorization.session ? { user: authorization.session.user } : {}),
       error: authorization.status === 401
         ? "Sessão inválida ou expirada."
         : authorization.status === 403
           ? "Esta área está disponível somente para o perfil Usuário."
           : "Não foi possível validar a sessão.",
     });
+    return authorization.session
+      ? applyRefreshedSessionCookies(response, authorization.session)
+      : response;
   }
 
   const result = await listRecentConversations({
