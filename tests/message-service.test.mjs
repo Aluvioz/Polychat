@@ -228,3 +228,42 @@ test("rejects reuse of a message id in a different conversation", async () => {
   assert.equal(result.status, 409);
   assert.equal(result.reason, "idempotency_conflict");
 });
+
+
+test("does not confirm an inserted row without a valid persisted timestamp", async () => {
+  const result = await persistTextMessage({
+    id: messageId, conversationId, senderProfileId, body: "Olá", accessToken: "user-jwt", env,
+    fetchImpl: async () => new Response(JSON.stringify([{
+      ...storedMessage,
+      created_at: "not-a-timestamp",
+    }]), { status: 201 }),
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
+  assert.equal(result.reason, "invalid_database_response");
+});
+
+test("does not confirm a retry when the lookup response is incomplete", async () => {
+  const result = await persistTextMessage({
+    id: messageId, conversationId, senderProfileId, body: "Olá", accessToken: "user-jwt", env,
+    fetchImpl: async (_url, options) => options.method === "POST"
+      ? new Response("[]", { status: 201 })
+      : new Response(JSON.stringify([{ ...storedMessage, created_at: null }]), { status: 200 }),
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
+  assert.equal(result.reason, "invalid_database_response");
+});
+
+test("maps rate limiting to a recoverable service error", async () => {
+  const result = await persistTextMessage({
+    id: messageId, conversationId, senderProfileId, body: "Olá", accessToken: "user-jwt", env,
+    fetchImpl: async () => new Response("{}", { status: 429 }),
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 503);
+  assert.equal(result.reason, "database_unavailable");
+});
