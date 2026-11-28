@@ -130,7 +130,6 @@ test("rejects malformed pagination cursors before making requests", async () => 
   assert.equal(result.status, 400);
 });
 
-
 test("lists read timestamps only for the caller's sent messages in the selected conversation", async () => {
   const requests = [];
   const readAt = "2026-11-28T14:32:00.000Z";
