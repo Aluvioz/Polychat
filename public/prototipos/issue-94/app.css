@@ -9,7 +9,7 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);margin:0;min-width:280px}
+body{background:var(--bg);color:var(--ink);margin:0;min-width:0}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed}
@@ -95,7 +95,25 @@ th,td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 th{background:#f0f0f0;color:var(--blue)}
 .tag{display:inline-block;padding:5px 9px;border:1px solid var(--border);border-radius:99px;background:#fef9c3;color:#854d0e;font-size:.82rem;font-weight:700}
 .danger-tag{color:var(--error);background:#fef3f2;border-color:var(--error)}
-.toast{position:fixed;z-index:50;bottom:18px;left:50%;transform:translateX(-50%);background:#00142e;color:#fff;border:2px solid #fff;border-radius:10px;max-width:min(520px,calc(100vw - 30px));width:max-content;padding:14px 19px;box-shadow:0 6px 20px #0005;font-size:.93rem}
+.feedback{background:var(--navy);color:#fff;border:2px solid #fff;border-radius:10px;max-width:100%;min-width:0;padding:12px 14px;margin:10px 0;font-size:.93rem;overflow-wrap:anywhere}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.top-actions,.topbar-inner,.brand,.phone,.phone-content,.phone-top,.screen,.tile,.btn,.list-button span,.info-block{min-width:0}
+.top-actions,.phone-top,.brand,.tile,td,th{overflow-wrap:anywhere}
+.top-link,.ti-menu button{max-width:100%;overflow-wrap:anywhere}
+.brand-mark,.count{flex-shrink:0}
+h1:focus{outline:2px solid var(--focus);outline-offset:3px}
+.table-wrap table{min-width:0}
+@media(max-width:480px){
+  .table-wrap table{table-layout:fixed}
+  .table-wrap th,.table-wrap td{padding:6px 4px;font-size:.875rem}
+  .table-wrap th:nth-child(1){width:34%}
+  .table-wrap th:nth-child(2){width:22%}
+  .table-wrap th:nth-child(3){width:44%}
+  .table-wrap .btn{width:100%;padding:5px 4px;overflow-wrap:normal;min-height:44px;font-size:.875rem}
+  .admin-card>table{table-layout:fixed}
+  .top-actions{width:100%}
+}
+
 dialog{border:2px solid var(--blue);border-radius:14px;padding:24px;max-width:min(500px,calc(100vw - 30px));width:100%}
 dialog::backdrop{background:#00142ea8}
 footer{max-width:1220px;margin:24px auto 0;padding:20px;color:var(--sub);font-size:.8rem;border-top:1px solid var(--border)}
@@ -103,3 +121,4 @@ footer p{margin:5px 0}
 @media(max-width:670px){.choice-grid,.dash-grid{grid-template-columns:1fr}.choice{padding:20px}.admin-card{padding:18px}.ti-menu{padding:0 12px}main{padding:12px}.phone{border-width:3px}.demo-warning{margin:12px;padding:12px}.topbar-inner{padding:12px}.top-actions{gap:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media(forced-colors:active){.btn,.back,.tile,.info-block,.list-button{border:2px solid CanvasText}.btn:focus-visible,button:focus-visible{outline:3px solid Highlight}}
+

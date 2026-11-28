@@ -1,0 +1,31 @@
+name: UX 94 human findings regression
+on:
+  pull_request:
+    paths:
+      - 'public/prototipos/issue-94/**'
+      - 'scripts/issue-94-regression.cjs'
+      - '.github/workflows/issue-94-human-findings-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/issue-94-ux-prototype.test.mjs
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/issue-94-regression.cjs
+        env:
+          UX_EVIDENCE_DIR: qa-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-94-human-findings-regression
+          path: qa-evidence/
+          retention-days: 14

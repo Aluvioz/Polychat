@@ -9,6 +9,7 @@
   const main = document.getElementById('conteudo');
   const tiMenu = document.getElementById('ti-menu');
   const feedback = document.getElementById('feedback');
+  const announcement = document.getElementById('screen-announcement');
   const dialog = document.getElementById('confirm-dialog');
   const dialogText = document.getElementById('dialog-description');
   const cancelDialog = document.getElementById('cancel-dialog');
@@ -21,15 +22,25 @@
   let offline = false;
   let confirmOrigin = null;
   let pendingMessage = null;
-  let feedbackTimer = null;
+  let transitionVersion = 0;
+  let actionOrigin = null;
 
   function flash(message) {
-    window.clearTimeout(feedbackTimer);
-    feedback.textContent = message;
+    // Feedback em fluxo normal, junto à ação: não cobre controles e não expira.
+    const anchor = actionOrigin && validScreens.get(current).contains(actionOrigin)
+      ? actionOrigin.closest('.table-wrap, form, .inline-actions') || actionOrigin
+      : validScreens.get(current).querySelector('h1');
+    if (anchor) anchor.after(feedback);
     feedback.hidden = false;
-    feedbackTimer = window.setTimeout(() => {
-      feedback.hidden = true;
-    }, 12000);
+    feedback.textContent = message;
+    // Região persistente fora das telas ocultas, para tecnologias assistivas.
+    announcement.textContent = '';
+    const version = transitionVersion;
+    requestAnimationFrame(() => {
+      if (version === transitionVersion && !feedback.hidden && feedback.textContent === message) {
+        announcement.textContent = message;
+      }
+    });
   }
 
   function screenMode(id) {
@@ -40,7 +51,10 @@
 
   function activate(id) {
     if (!validScreens.has(id)) return;
+    const version = ++transitionVersion;
     current = id;
+    actionOrigin = null;
+    announcement.textContent = "";
     for (const [key, screen] of validScreens) screen.hidden = key !== id;
 
     const mode = screenMode(id);
@@ -56,14 +70,20 @@
     }
 
     feedback.hidden = true;
-    window.clearTimeout(feedbackTimer);
+    feedback.textContent = "";
     const title = validScreens.get(id).querySelector('h1');
     if (title) {
       document.title = title.textContent + ' — Polychat UX #94';
       title.setAttribute('tabindex', '-1');
+      // Deixa a árvore de acessibilidade refletir a tela revelada antes de focar.
+      window.scrollTo({top: 0, behavior: 'auto'});
       title.focus();
+      requestAnimationFrame(() => {
+        if (version !== transitionVersion) return;
+        if (document.activeElement === document.body) title.focus();
+        announcement.textContent = 'Tela: ' + title.textContent;
+      });
     } else main.focus();
-    window.scrollTo({top: 0, behavior: 'auto'});
   }
 
   function updateChatHeader() {
@@ -103,6 +123,7 @@
     const list = document.getElementById('chat-messages');
     list.appendChild(paragraph);
     list.scrollTop = list.scrollHeight;
+    return paragraph;
   }
 
   const messages = {
@@ -137,16 +158,16 @@
       return;
     }
     if (action === 'fail-message') {
-      pendingMessage = 'Mensagem não confirmada (exemplo)';
-      appendMessage(pendingMessage, true);
+      if (!pendingMessage) pendingMessage = appendMessage('Mensagem não confirmada (exemplo)', true);
       flash('Falha simulada no envio. Tente novamente apenas em uma demonstração; não há entrega real.');
       return;
     }
     if (action === 'retry-message') {
       if (!pendingMessage) return flash('Não há mensagem pendente nesta simulação.');
       if (offline) return flash('Ainda sem conexão. A tentativa não pode ser confirmada.');
-      appendMessage(pendingMessage);
-      pendingMessage = null;
+      pendingMessage.classList.remove('failed');
+      pendingMessage.querySelector('small').textContent = 'Nova tentativa simulada · não entregue';
+      pendingMessage = Array.from(document.querySelectorAll('#chat-messages .failed')).at(-1) || null;
       flash('Nova tentativa simulada. Nenhuma mensagem foi transmitida ou persistida.');
       return;
     }
@@ -162,6 +183,7 @@
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
+    actionOrigin = button;
     if (button.dataset.chat === 'group' || button.dataset.chat === 'individual') {
       chatKind = button.dataset.chat;
     }
@@ -186,6 +208,7 @@
 
   cancelDialog.addEventListener('click', () => dialog.close('cancel'));
   acceptDialog.addEventListener('click', () => {
+    actionOrigin = confirmOrigin;
     dialog.close('confirm');
     flash('Confirmação demonstrativa concluída. Nenhum registro foi alterado e nenhuma operação foi enviada.');
   });
@@ -197,13 +220,15 @@
   document.getElementById('message-form').addEventListener('submit', event => {
     event.preventDefault();
     const field = document.getElementById('message-text');
+    actionOrigin = field;
     const text = field.value.trim();
     if (!text) {
       flash('Escreva uma mensagem fictícia para testar o campo.');
       field.focus();
       return;
     }
-    appendMessage(text, offline);
+    const bubble = appendMessage(text, offline);
+    if (offline) pendingMessage = bubble;
     field.value = '';
     flash(offline
       ? 'Sem conexão. Mensagem fictícia não confirmada; no produto real exigiria recuperação.'
@@ -232,3 +257,4 @@
 
   activate('start');
 })();
+
