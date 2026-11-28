@@ -12,3 +12,20 @@ comment on column public.messages.client_message_id is
 
 -- Keep the existing least-privilege grants and add only the new insert column.
 grant insert (client_message_id) on table public.messages to authenticated;
+
+-- Publish committed message rows to Supabase Realtime when the standard
+-- publication exists. The INSERT is committed before Postgres emits the event.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1
+       from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'messages'
+     ) then
+    execute 'alter publication supabase_realtime add table public.messages';
+  end if;
+end;
+$$;
