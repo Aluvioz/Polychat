@@ -44,6 +44,6 @@ Comandos do projeto:
 
 ## Limitações e evidências pendentes
 
-Os testes precisam ser executados no CI/ambiente de desenvolvimento. A migration ainda precisa ser aplicada no Supabase de desenvolvimento e validada com duas sessões reais (participante autorizado e usuário não participante). O fluxo de retry da interface mantém a mensagem pendente na memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
+O CI executou com sucesso os testes automatizados, ESLint, TypeScript, build Next.js e smoke test. O workflow de instalação limpa aplicou a migration #109 no PostgreSQL descartável, mas falhou ao iniciar o conjunto completo de containers porque a porta 54324 já estava ocupada pelo Inbucket; por isso, as asserções de integração e a verificação final de histórico foram ignoradas. A migration ainda precisa ser aplicada no Supabase de desenvolvimento e validada com duas sessões reais (participante autorizado e usuário não participante). O fluxo de retry da interface mantém a mensagem pendente na memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
 
-Este documento descreve a implementação e os testes adicionados; não declara execução de testes, aplicação da migration ou homologação SQA.
+Este documento descreve a implementação e as evidências atuais; não declara aplicação da migration no Supabase de desenvolvimento nem homologação SQA.
