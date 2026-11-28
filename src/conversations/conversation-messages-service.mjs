@@ -265,6 +265,7 @@ export async function sendConversationMessage({
   if (!config) return { ok: false, status: 503, reason: "configuration_unavailable" };
 
   const insertUrl = new URL(config.baseUrl + "/rest/v1/messages");
+  insertUrl.searchParams.set("on_conflict", "sender_profile_id,client_message_id");
   insertUrl.searchParams.set(
     "select",
     "id,conversation_id,sender_profile_id,body,created_at,edited_at,deleted_at,client_message_id",
