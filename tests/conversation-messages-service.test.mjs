@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   listConversationMessages,
+  listConversationReadReceipts,
   markConversationMessagesRead,
 } from "../src/conversations/conversation-messages-service.mjs";
 
@@ -127,4 +128,89 @@ test("rejects malformed pagination cursors before making requests", async () => 
     fetchImpl: async () => assert.fail("fetch must not run"),
   });
   assert.equal(result.status, 400);
+});
+
+test("lists read timestamps only for the caller's sent messages in the selected conversation", async () => {
+  const requests = [];
+  const readAt = "2026-11-28T14:32:00.000Z";
+  const result = await listConversationReadReceipts({
+    accessToken: "user-jwt",
+    conversationId,
+    readerProfileId: ownId,
+    messageIds: [firstMessageId, firstMessageId],
+    env,
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      if (requests.length === 1) {
+        return new Response(JSON.stringify([{ id: conversationId }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        id: firstMessageId,
+        message_reads: [{
+          message_id: firstMessageId,
+          reader_profile_id: otherId,
+          read_at: readAt,
+        }],
+      }]), { status: 200 });
+    },
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    receipts: [{
+      messageId: firstMessageId,
+      readerProfileId: otherId,
+      readAt,
+    }],
+  });
+  assert.equal(requests[1].options.headers.Authorization, "Bearer user-jwt");
+  const query = new URL(requests[1].url).searchParams;
+  assert.equal(query.get("conversation_id"), "eq." + conversationId);
+  assert.equal(query.get("sender_profile_id"), "eq." + ownId);
+  assert.equal(query.get("id"), "in.(" + firstMessageId + ")");
+});
+
+test("returns no read receipts without querying the messages table for an empty list", async () => {
+  let calls = 0;
+  const result = await listConversationReadReceipts({
+    accessToken: "user-jwt",
+    conversationId,
+    readerProfileId: ownId,
+    messageIds: [],
+    env,
+    fetchImpl: async () => {
+      calls += 1;
+      return new Response(JSON.stringify([{ id: conversationId }]), { status: 200 });
+    },
+  });
+  assert.deepEqual(result, { ok: true, receipts: [] });
+  assert.equal(calls, 1);
+});
+
+test("rejects malformed read receipt timestamps instead of rendering them", async () => {
+  const result = await listConversationReadReceipts({
+    accessToken: "user-jwt",
+    conversationId,
+    readerProfileId: ownId,
+    messageIds: [firstMessageId],
+    env,
+    fetchImpl: async (url) => {
+      if (String(url).includes("/conversations?")) {
+        return new Response(JSON.stringify([{ id: conversationId }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([{
+        id: firstMessageId,
+        message_reads: [{
+          message_id: firstMessageId,
+          reader_profile_id: otherId,
+          read_at: "invalid",
+        }],
+      }]), { status: 200 });
+    },
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    status: 503,
+    reason: "invalid_database_response",
+  });
 });
