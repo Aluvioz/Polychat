@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
@@ -172,7 +173,7 @@ export default function ConversationHistoryPage() {
     }
   }, [conversationId, router]);
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
     if (!body || sending || pendingMessage) return;
@@ -277,7 +278,13 @@ export default function ConversationHistoryPage() {
               </button>
             </form>
             {pendingMessage ? (
-              <p role="status" aria-live="polite">Mensagem pendente de confirmação. Não feche esta conversa; a tentativa será repetida com o mesmo identificador quando a conexão voltar.</p>
+              <div role="status" aria-live="polite">
+                <p>Mensagem pendente de confirmação. A tentativa será repetida com o mesmo identificador quando a conexão voltar.</p>
+                <button type="button" disabled={sending} onClick={() => {
+                  setSending(true);
+                  void transmitMessage(pendingMessage).finally(() => setSending(false));
+                }}>Tentar novamente</button>
+              </div>
             ) : null}
             {sendStatus ? <p role="status" aria-live="polite">{sendStatus}</p> : null}
           </div>
