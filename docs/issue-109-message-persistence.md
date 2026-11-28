@@ -1,0 +1,49 @@
+# Issue #109 — envio e persistência de mensagens textuais
+
+## Implementação
+
+- A rota `POST /api/conversations/{conversationId}/messages` autentica a sessão e aceita somente o perfil `user`.
+- O identificador do remetente é obtido da sessão validada no servidor; não é aceito do corpo da requisição.
+- A gravação usa o JWT do próprio usuário no Supabase Data API. As políticas RLS existentes continuam responsáveis por validar perfil ativo, participação vigente e conversa ativa.
+- A resposta HTTP de sucesso só é enviada depois que o Supabase confirma a gravação.
+- A coluna `messages.client_message_id` e o índice único parcial por remetente implementam idempotência. O cliente deve gerar um UUID por envio lógico e reutilizá-lo em todas as tentativas.
+- Uma repetição com a mesma chave e o mesmo conteúdo retorna a mensagem persistida; reutilização da chave com conversa ou conteúdo diferente retorna conflito.
+- A migration adiciona `public.messages` à publicação padrão `supabase_realtime`, quando essa publicação existe e a tabela ainda não está nela. O evento é consequência da gravação confirmada no banco.
+- A tela de conversa permite enviar texto e mantém uma tentativa pendente em memória para retry com a mesma chave quando a conexão volta, além de oferecer retry manual.
+
+## Contrato da requisição
+
+```http
+POST /api/conversations/{conversationId}/messages
+Content-Type: application/json
+
+{
+  "body": "Texto da mensagem",
+  "clientMessageId": "UUID gerado pelo cliente"
+}
+```
+
+Respostas:
+- `201`: mensagem gravada nesta requisição.
+- `200`: mensagem já havia sido gravada para a mesma chave idempotente.
+- `400`: conteúdo vazio/inválido ou chave inválida.
+- `401`: sessão ausente, inválida ou expirada.
+- `403`: RLS negou a operação por falta de autorização/participação.
+- `409`: chave idempotente reutilizada com conteúdo/conversa diferente.
+- `503`: falha recuperável ou impossibilidade de confirmar a gravação; o cliente deve repetir usando a mesma chave.
+
+## Verificações automatizadas
+
+Foi adicionado `tests/issue-109-message-send.test.mjs` cobrindo gravação com JWT do usuário, retry idempotente, conflito de chave, conteúdo inválido, negação RLS e falha de rede.
+
+Comandos do projeto:
+- `npm test`
+- `npm run lint`
+- `npm run typecheck`
+- `npm run build`
+
+## Limitações e evidências pendentes
+
+Os testes precisam ser executados no CI/ambiente de desenvolvimento. A migration ainda precisa ser aplicada no Supabase de desenvolvimento e validada com duas sessões reais (participante autorizado e usuário não participante). O fluxo de retry da interface mantém a mensagem pendente na memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
+
+Este documento descreve a implementação e os testes adicionados; não declara execução de testes, aplicação da migration ou homologação SQA.
