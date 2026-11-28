@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeNextRequest } from "@/auth/next-authorization.mjs";
 import { listRecentConversations } from "@/conversations/recent-conversations-service.mjs";
+import { applyRefreshedSessionCookies } from "@/auth/next-session-cookies.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,15 +14,22 @@ function json(status: number, body: Record<string, unknown>) {
 }
 
 export async function GET(request: NextRequest) {
-  const authorization = await authorizeNextRequest(request, { allowedRoles: ["user"] });
+  const authorization = await authorizeNextRequest(request, {
+    allowedRoles: ["user"],
+    preserveSessionOnForbidden: true,
+  });
   if (!authorization.authorized || !authorization.session) {
-    return json(authorization.status, {
+    const response = json(authorization.status, {
+      ...(authorization.session ? { user: authorization.session.user } : {}),
       error: authorization.status === 401
         ? "Sessão inválida ou expirada."
         : authorization.status === 403
           ? "Esta área está disponível somente para o perfil Usuário."
           : "Não foi possível validar a sessão.",
     });
+    return authorization.session
+      ? applyRefreshedSessionCookies(response, authorization.session)
+      : response;
   }
 
   const result = await listRecentConversations({
@@ -39,5 +47,9 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  return json(200, { conversations: result.conversations });
+  const response = json(200, {
+    user: authorization.session.user,
+    conversations: result.conversations,
+  });
+  return applyRefreshedSessionCookies(response, authorization.session);
 }
