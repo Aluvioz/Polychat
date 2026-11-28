@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
   });
 
   if ("status" in result) {
-    return json(result.status, {
+    // Keep the existing endpoint build-safe when the service omits a status.
+    return json(result.status ?? 503, {
       error: result.status === 401
         ? "Sessão inválida ou expirada."
         : result.status === 403
