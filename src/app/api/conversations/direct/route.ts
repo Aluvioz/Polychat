@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     accessToken: authorization.session.accessToken,
   });
 
-  if ("status" in result && typeof result.status === "number") {
+  if (!result.ok) {
     return json(result.status, {
       error: result.status === 401
         ? "Sessão inválida ou expirada."
