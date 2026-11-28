@@ -32,7 +32,7 @@ function LoginForm() {
         setError(result?.error ?? "Não foi possível iniciar a sessão.");
         return;
       }
-      router.replace(result?.user?.role === "ti" ? "/ti" : "/");
+      router.replace(result?.user?.role === "ti" ? "/ti" : "/conversations");
       router.refresh();
     } catch {
       setError("Não foi possível iniciar a sessão.");
