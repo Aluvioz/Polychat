@@ -36,9 +36,14 @@ Adicionados:
 - Testes unitários do serviço de membership e do limite HTTP/autorização.
 - Roteiro SQL de integração para inclusão/remoção atômicas, auditoria, bloqueio de auto inclusão/saída e acesso por período de membership.
 
-**Ainda não executados nesta entrega:** testes Node.js, lint, typecheck, build, CI e roteiro SQL no projeto Supabase. A criação dos arquivos e commits não é evidência de execução.
+**Validações executadas no commit `5c0528eab2545ba423bcee7701f825f71aa79f55`:**
 
-O roteiro SQL termina em `ROLLBACK`; sua execução deve ser feita em ambiente autorizado de homologação, nunca no projeto de produção.
+- **CI #709 — concluído com sucesso:** `npm test` aprovou 188 testes (0 falhas); ESLint, verificação TypeScript, build Next.js e smoke test HTTP da página inicial também passaram.
+- **CI #778 — concluído com sucesso:** job `build` finalizado com conclusão `success`. Esta execução complementar não substitui as verificações detalhadas registradas no CI #709.
+- **Supabase clean migration install #230 — concluído com sucesso:** stack Supabase descartável iniciada; migrations aplicadas em banco PostgreSQL local vazio; roteiro de integração executado com resultado `issue_113_result = PASS` e `assertions_passed`; verificação do histórico de migrations concluída. A execução utilizou ambiente local descartável, não o projeto Supabase de produção.
+- **Vercel:** o check associado reportou `build-rate-limit`; não há Preview Vercel confirmado por essas execuções.
+
+O roteiro SQL termina em `ROLLBACK`. Sua execução validada ocorreu no ambiente local descartável do workflow, nunca no projeto de produção.
 
 ## Estado
 
