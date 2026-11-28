@@ -37,11 +37,12 @@ A API continua usando o JWT da sessão validada e a chave publicável. O remeten
 
 ## Verificação
 
-- Testes unitários cobrem validação do ID, persistência, JWT, retry idêntico, conflito de conteúdo/remetente/conversa, resposta não confirmada e falhas de transporte.
+- Testes unitários cobrem validação do ID, persistência, JWT, retry idêntico, conflito de conteúdo, conflito de remetente e, em caso separado, reutilização do mesmo UUID em outra conversa, resposta não confirmada e falhas de transporte.
 - Teste SQL de integração cobre INSERT com ID explícito sob o papel `authenticated`, unicidade e preservação da linha diante de repetição/conflito.
 - O teste SQL deve ser executado no workflow de instalação limpa do Supabase.
 - Os testes simulados não substituem uma validação contra o projeto Supabase hospedado (Polyford).
-- A interface ainda precisa de validação E2E autenticada no ambiente escolhido; build/Preview Ready não comprovam envio funcional contra o banco hospedado.
+- A migration `20261128182032_issue_109_message_idempotency.sql` foi aplicada ao Polyford (projeto `oixifpdfvrenlhvycszy`) e confirmada no histórico remoto. A verificação SQL confirmou INSERT nas quatro colunas necessárias para `authenticated`, RLS habilitado e três policies existentes em `public.messages`; nenhuma policy foi alterada.
+- A validação E2E autenticada de envio e persistência no Polyford ainda está pendente; build/Preview Ready não comprovam envio funcional contra o banco hospedado.
 - CI deve executar testes, lint, typecheck e build no head da PR.
 
 ## Fora do escopo desta branch
