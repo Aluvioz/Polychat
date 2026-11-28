@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
@@ -14,6 +15,7 @@ type Message = {
   deletedAt: string | null;
 };
 type Cursor = { createdAt: string; messageId: string };
+type PendingMessage = { body: string; clientMessageId: string };
 
 function formatMessageDate(value: string) {
   const date = new Date(value);
@@ -38,6 +40,10 @@ export default function ConversationHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState("");
+  const [pendingMessage, setPendingMessage] = useState<PendingMessage | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendStatus, setSendStatus] = useState("");
 
   const markRead = useCallback(async (items: Message[], readerProfileId: string) => {
     const messageIds = items
@@ -166,6 +172,63 @@ export default function ConversationHistoryPage() {
     }
   }
 
+
+  const transmitMessage = useCallback(async (pending: PendingMessage) => {
+    try {
+      const response = await fetch(`/api/conversations/${conversationId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pending),
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => null);
+      if (response.status === 401) {
+        router.replace("/login");
+        return false;
+      }
+      if (response.ok && data?.message) {
+        setMessages((current) => current.some((item) => item.id === data.message.id)
+          ? current
+          : [...current, data.message as Message]);
+        setPendingMessage(null);
+        setSendStatus(data.duplicate ? "Mensagem já havia sido confirmada." : "Mensagem enviada.");
+        return true;
+      }
+      if (response.status >= 500) {
+        setSendStatus("Envio ainda não confirmado. A mensagem será reenviada quando a conexão voltar.");
+        return false;
+      }
+      setPendingMessage(null);
+      setSendStatus(data?.error ?? "Não foi possível enviar a mensagem.");
+      return false;
+    } catch {
+      setSendStatus("Sem conexão. A mensagem ficará pendente e será reenviada automaticamente.");
+      return false;
+    }
+  }, [conversationId, router]);
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || sending || pendingMessage) return;
+    const pending = { body, clientMessageId: crypto.randomUUID() };
+    setDraft("");
+    setPendingMessage(pending);
+    setSending(true);
+    await transmitMessage(pending);
+    setSending(false);
+  }
+
+  useEffect(() => {
+    if (!pendingMessage) return;
+    const retryWhenOnline = () => {
+      setSending(true);
+      void transmitMessage(pendingMessage).finally(() => setSending(false));
+    };
+    window.addEventListener("online", retryWhenOnline);
+    return () => window.removeEventListener("online", retryWhenOnline);
+  }, [pendingMessage, transmitMessage]);
+
   return (
     <main className="conversations-shell">
       <header className="conversations-header">
@@ -238,6 +301,31 @@ export default function ConversationHistoryPage() {
               </ol>
             )}
             {!hasMore && messages.length > 0 ? <p className="history-end">Início do histórico disponível</p> : null}
+            <form onSubmit={sendMessage} aria-label="Enviar mensagem" style={{ display: "flex", gap: 8, marginTop: 20 }}>
+              <label htmlFor="message-body" className="sr-only">Mensagem</label>
+              <textarea
+                id="message-body"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Escreva uma mensagem..."
+                rows={2}
+                disabled={sending || Boolean(pendingMessage)}
+                style={{ flex: 1, resize: "vertical", border: "1px solid #cbd5e1", borderRadius: 8, padding: 12, font: "inherit" }}
+              />
+              <button type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
+                {sending ? "Enviando..." : "Enviar"}
+              </button>
+            </form>
+            {pendingMessage ? (
+              <div role="status" aria-live="polite">
+                <p>Mensagem pendente de confirmação. A tentativa será repetida com o mesmo identificador quando a conexão voltar.</p>
+                <button type="button" disabled={sending} onClick={() => {
+                  setSending(true);
+                  void transmitMessage(pendingMessage).finally(() => setSending(false));
+                }}>Tentar novamente</button>
+              </div>
+            ) : null}
+            {sendStatus ? <p role="status" aria-live="polite">{sendStatus}</p> : null}
           </div>
         )}
       </section>
