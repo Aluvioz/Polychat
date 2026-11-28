@@ -48,6 +48,11 @@ Uma execução anterior do CI passou em testes automatizados, ESLint, TypeScript
 
 
 
+
+## Revisão read-only das policies no Supabase
+
+No projeto Polyford, a policy `messages_insert_member` exige `sender_profile_id = auth.uid()` e `private.can_send_to_conversation(conversation_id)`. A função verifica perfil ativo, membership vigente (`ended_at IS NULL`) e conversa com status `active`. A policy `messages_select_authorized` exige `private.can_read_conversation(conversation_id)`. A rota usa o JWT do usuário e não usa chave privilegiada para gravar mensagens. Essa inspeção confirma a regra declarada no banco, mas não substitui testes de integração com sessões reais.
+
 ## Estado do Supabase de desenvolvimento
 
 O projeto Polyford possui uma entrada de histórico remota `20261128182032_issue_109_message_idempotency`, mas a inspeção read-only de `public.messages` não encontrou a coluna `client_message_id`. Para não criar uma migration local com timestamp anterior ao histórico remoto nem assumir o conteúdo de uma alteração já aplicada, esta entrega usa a versão posterior `20261128190000`. A migration desta PR ainda não foi aplicada ao projeto remoto; essa aplicação deve ocorrer após revisão e reconciliação do histórico.
