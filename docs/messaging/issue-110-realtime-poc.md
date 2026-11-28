@@ -69,3 +69,26 @@ Critério de aprovação: nenhum evento de mensagem após a revogação confirma
 - Recomendação: Postgres Changes para o MVP, sujeita à prova de conceito.
 - Prova de conceito ao vivo/local: pendente.
 - ADR-007: permanece Proposed até execução, evidências e revisão formal.
+
+
+## Roteiro de homologação no Polyford — duas contas comuns
+
+Executar somente quando a branch de implementação tiver Preview `READY`. Não usar produção. As senhas permanecem com o responsável pelos testes e não devem ser compartilhadas no chat.
+
+| ID | Conta A | Conta B | Resultado esperado |
+| --- | --- | --- | --- |
+| H01 | Abre a conversa e envia uma mensagem | Mantém a conversa aberta | B recebe uma única mensagem após persistência confirmada |
+| H02 | Envia duas mensagens em sequência | Recebe ambas | Ordem cronológica correta, sem duplicação |
+| H03 | Mantém a conversa aberta | Abre a conversa e lê as mensagens | A recebe/consulta recibo persistido com horário correto; contador de não lidas é reconciliado |
+| H04 | Atualiza a página | Atualiza a página | Histórico e recibos persistidos permanecem consistentes |
+| H05 | Desconecta a rede e volta | Envia mensagens durante a desconexão de A | A recupera pelo histórico paginado tudo o que foi persistido, sem lacunas nem duplicatas |
+| H06 | Tenta abrir uma conversa à qual não pertence, usando um UUID de teste conhecido | Faz o mesmo com outro UUID não autorizado | API nega acesso; nenhum conteúdo ou evento da conversa é entregue |
+| H07 | Permanece conectado durante o encerramento de sua membership | Continua participante | A recebe o aviso de encerramento, limpa o conteúdo local e deixa de receber eventos; B continua recebendo |
+| H08 | Faz logout ou deixa a sessão expirar | Continua conectado | A não consegue manter/renovar assinatura autenticada; não há acesso após expiração/revogação |
+
+### Observações operacionais
+
+- H01–H06 podem ser executados com as duas contas comuns existentes.
+- H07 requer uma ação administrativa de encerramento de membership. Como as duas contas disponíveis são contas comuns sem credenciais de TI, esse cenário deverá ser acionado por um responsável TI/SQA autorizado ou por fixture controlada do teste local; não se deve improvisar permissões nem compartilhar credenciais.
+- H08 deve validar o comportamento do ciclo de sessão sem expor tokens.
+- Registrar resultado, horário, versão/commit do Preview e eventuais erros de console/rede. A homologação não deve ser marcada como aprovada apenas com testes unitários.
