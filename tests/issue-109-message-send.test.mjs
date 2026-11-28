@@ -52,6 +52,7 @@ test("persists with caller JWT and returns only the confirmed database row", asy
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers.Authorization, "Bearer valid-user-jwt");
   assert.match(request.url, /rest\/v1\/messages/);
+  assert.match(request.url, /on_conflict=sender_profile_id%2Cclient_message_id/);
   assert.deepEqual(JSON.parse(request.options.body), {
     conversation_id: conversationId,
     sender_profile_id: senderId,
