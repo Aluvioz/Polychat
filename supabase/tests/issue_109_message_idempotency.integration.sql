@@ -21,6 +21,11 @@ insert into auth.users (
   '22222222-2222-4222-8222-222222222222',
   'authenticated', 'authenticated', 'message-b@idempotency.invalid',
   now(), now(), '{}', '{}'
+),
+(
+  '33333333-3333-4333-8333-333333333333',
+  'authenticated', 'authenticated', 'message-outsider@idempotency.invalid',
+  now(), now(), '{}', '{}'
 );
 
 insert into public.conversations (
@@ -90,6 +95,44 @@ select 'conflicting_retry_preserves_original',
        'conflicting retry does not update the persisted body'
 from public.messages where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
+-- A valid account that is not a member must not be able to insert into this
+-- conversation, even when it supplies its own authenticated profile ID.
+select set_config(
+  'request.jwt.claim.sub',
+  '33333333-3333-4333-8333-333333333333',
+  true
+);
+
+do $unauthorized_insert$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    insert into public.messages (id, conversation_id, sender_profile_id, body)
+    values (
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      auth.uid(),
+      'Mensagem não autorizada'
+    );
+  exception
+    when insufficient_privilege then
+      v_denied := true;
+  end;
+
+  if not v_denied then
+    raise exception 'A non-member unexpectedly inserted a message into the conversation';
+  end if;
+
+  insert into message_idempotency_results
+  values (
+    'non_member_insert_denied',
+    true,
+    'RLS rejects a valid authenticated account without active conversation membership'
+  );
+end;
+$unauthorized_insert$;
+
 reset role;
 
 do $assert$
@@ -98,7 +141,7 @@ begin
   select count(*), count(*) filter (where not passed)
     into total_tests, failed_tests
   from message_idempotency_results;
-  if total_tests <> 3 or failed_tests <> 0 then
+  if total_tests <> 4 or failed_tests <> 0 then
     raise exception 'Issue #109 idempotency tests failed: % total, % failed',
       total_tests, failed_tests;
   end if;
