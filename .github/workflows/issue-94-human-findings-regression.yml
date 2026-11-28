@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'public/prototipos/issue-94/**'
-      - 'scripts/issue-94-regression.cjs'
+      - 'scripts/issue-94-regression.mjs'
       - '.github/workflows/issue-94-human-findings-regression.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - run: node --test tests/issue-94-ux-prototype.test.mjs
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/issue-94-regression.cjs
+      - run: node scripts/issue-94-regression.mjs
         env:
           UX_EVIDENCE_DIR: qa-evidence
       - uses: actions/upload-artifact@v4

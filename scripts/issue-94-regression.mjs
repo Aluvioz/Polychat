@@ -1,8 +1,9 @@
-const { chromium } = require('playwright');
-const assert = require('node:assert/strict');
-const { pathToFileURL } = require('node:url');
-const path = require('node:path');
-const fs = require('node:fs');
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uri = pathToFileURL(path.resolve(__dirname, '../public/prototipos/issue-94/index.html')).href;
 const output = process.env.UX_EVIDENCE_DIR || path.resolve(__dirname, '../qa-evidence');
 fs.mkdirSync(output, {recursive:true});
