@@ -50,8 +50,7 @@ export async function POST(request: NextRequest) {
   });
 
   if ("status" in result) {
-    const status = result.status ?? 503;
-    return json(status, {
+    return json(result.status, {
       error: result.status === 401
         ? "Sessão inválida ou expirada."
         : result.status === 403
