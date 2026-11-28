@@ -43,7 +43,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
 
   if (!result.ok) {
-    return json(result.status, {
+    return json(result.status ?? 503, {
       error: result.status === 401
         ? "Sessão inválida ou expirada."
         : result.status === 403 || result.status === 404
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   });
 
   if (!result.ok) {
-    return json(result.status, {
+    return json(result.status ?? 503, {
       error: result.status === 401
         ? "Sessão inválida ou expirada."
         : result.status === 403 || result.status === 404
