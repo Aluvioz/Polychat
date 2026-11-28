@@ -235,3 +235,82 @@ export async function markConversationMessagesRead({
   if (!insert.ok) return { ok: false, status: 503, reason: "database_unavailable" };
   return { ok: true, recorded: rows.length };
 }
+
+
+/**
+ * Lists persisted read receipts for messages sent by the authenticated user.
+ * The messages query is scoped to the selected conversation and sender; RLS
+ * on message_reads determines which receipt rows the caller may observe.
+ */
+export async function listConversationReadReceipts({
+  accessToken,
+  conversationId,
+  readerProfileId,
+  messageIds,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  if (!accessToken) return { ok: false, status: 401, reason: "unauthorized" };
+  if (!UUID_PATTERN.test(conversationId ?? "") ||
+      !UUID_PATTERN.test(readerProfileId ?? "") ||
+      !Array.isArray(messageIds) || messageIds.length > 100 ||
+      !messageIds.every((id) => typeof id === "string" && UUID_PATTERN.test(id))) {
+    return { ok: false, status: 400, reason: "invalid_input" };
+  }
+
+  const config = configuration(env);
+  if (!config) return { ok: false, status: 503, reason: "configuration_unavailable" };
+
+  const visible = await visibleConversation({ config, accessToken, conversationId, fetchImpl });
+  if (!visible.ok) return visible;
+
+  const uniqueIds = [...new Set(messageIds.map((id) => id.toLowerCase()))];
+  if (uniqueIds.length === 0) return { ok: true, receipts: [] };
+
+  const params = new URLSearchParams({
+    select: "id,message_reads(message_id,reader_profile_id,read_at)",
+    conversation_id: "eq." + conversationId,
+    sender_profile_id: "eq." + readerProfileId,
+    id: "in.(" + uniqueIds.join(",") + ")",
+  });
+
+  let response;
+  try {
+    response = await fetchImpl(config.baseUrl + "/rest/v1/messages?" + params.toString(), {
+      headers: headers(config, accessToken),
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, status: 503, reason: "database_unavailable" };
+  }
+
+  if (response.status === 401) return { ok: false, status: 401, reason: "session_invalid" };
+  if (response.status === 403) return { ok: false, status: 403, reason: "forbidden" };
+  if (!response.ok) return { ok: false, status: 503, reason: "database_unavailable" };
+
+  const rows = await response.json().catch(() => null);
+  if (!Array.isArray(rows)) return { ok: false, status: 503, reason: "invalid_database_response" };
+
+  const receipts = [];
+  for (const row of rows) {
+    if (!row || typeof row.id !== "string" || !UUID_PATTERN.test(row.id) ||
+        !Array.isArray(row.message_reads)) {
+      return { ok: false, status: 503, reason: "invalid_database_response" };
+    }
+    for (const receipt of row.message_reads) {
+      if (!receipt || receipt.message_id !== row.id ||
+          !UUID_PATTERN.test(receipt.reader_profile_id ?? "") ||
+          typeof receipt.read_at !== "string" ||
+          !Number.isFinite(Date.parse(receipt.read_at))) {
+        return { ok: false, status: 503, reason: "invalid_database_response" };
+      }
+      receipts.push({
+        messageId: row.id.toLowerCase(),
+        readerProfileId: receipt.reader_profile_id.toLowerCase(),
+        readAt: receipt.read_at,
+      });
+    }
+  }
+
+  return { ok: true, receipts };
+}
