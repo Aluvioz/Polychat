@@ -229,7 +229,7 @@ export default function ConversationHistoryPage() {
                       {message.editedAt && !message.deletedAt ? <small>Mensagem editada</small> : null}
                       {own && (readReceipts[message.id]?.length ?? 0) > 0 ? (
                         <small className="history-message-read">
-                          Leitura registrada: {readReceipts[message.id].map(formatMessageDate).join(" · ")}
+                          Leitura registrada: {(readReceipts[message.id] ?? []).map(formatMessageDate).join(" · ")}
                         </small>
                       ) : null}
                     </li>
