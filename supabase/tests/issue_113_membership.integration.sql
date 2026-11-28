@@ -36,6 +36,30 @@ values ('cccccccc-cccc-4ccc-8ccc-cccccccccccc',
         'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         'issue-113/test.pdf','test.pdf','application/pdf',100);
 
+-- A direct-conversation read remains governed by its existing current-membership
+-- policy; the group re-entry timestamp boundary must not change that behavior.
+insert into public.conversations (
+  id, kind, created_by_profile_id, direct_user_a_id, direct_user_b_id
+) values (
+  '66666666-6666-4666-8666-666666666666',
+  'direct',
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222'
+);
+insert into public.memberships (conversation_id, profile_id, added_by_profile_id, joined_at)
+values
+('66666666-6666-4666-8666-666666666666','11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111',now()),
+('66666666-6666-4666-8666-666666666666','22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',now());
+insert into public.messages (id, conversation_id, sender_profile_id, body, created_at)
+values (
+  '77777777-7777-4777-8777-777777777777',
+  '66666666-6666-4666-8666-666666666666',
+  '22222222-2222-4222-8222-222222222222',
+  'direct message existing policy',
+  now() - interval '1 hour'
+);
+
 -- Exercise both RPCs with a service-role JWT claim. The SQL functions validate
 -- the TI actor and persist the audit event in the same transaction.
 set local role service_role;
@@ -85,6 +109,12 @@ select 'rejoined_member_can_read_new_messages', count(*) = 1,
   from public.messages
  where conversation_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
    and body = 'message after rejoining';
+
+insert into issue_113_results
+select 'direct_conversation_read_policy_preserved', count(*) = 1,
+       'direct conversation access does not use the group re-entry boundary'
+  from public.messages
+ where id = '77777777-7777-4777-8777-777777777777';
 
 do $$
 begin
