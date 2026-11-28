@@ -46,11 +46,20 @@ function serviceError(response) {
   if (response.status === 403) {
     return { ok: false, status: 403, reason: "conversation_forbidden" };
   }
+
+  // Rate limits and transient gateway/network responses are recoverable.
+  const recoverable = response.status === 408 || response.status === 425 ||
+    response.status === 429 || response.status >= 500;
   return {
     ok: false,
-    status: response.status >= 500 ? 503 : 400,
-    reason: response.status >= 500 ? "database_unavailable" : "message_rejected",
+    status: recoverable ? 503 : 400,
+    reason: recoverable ? "database_unavailable" : "message_rejected",
   };
+}
+
+function hasPersistedTimestamp(message) {
+  return typeof message?.created_at === "string" &&
+    Number.isFinite(Date.parse(message.created_at));
 }
 
 async function readExistingMessage({
@@ -93,6 +102,9 @@ async function readExistingMessage({
   const message = Array.isArray(rows) ? rows[0] : null;
   if (!message) {
     return { ok: false, status: 409, reason: "idempotency_conflict" };
+  }
+  if (!hasPersistedTimestamp(message)) {
+    return { ok: false, status: 503, reason: "invalid_database_response" };
   }
 
   if (
@@ -195,6 +207,10 @@ export async function persistTextMessage({
       accessToken,
       fetchImpl,
     });
+  }
+
+  if (!hasPersistedTimestamp(message)) {
+    return { ok: false, status: 503, reason: "invalid_database_response" };
   }
 
   if (
