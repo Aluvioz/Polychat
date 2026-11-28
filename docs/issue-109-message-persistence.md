@@ -47,6 +47,11 @@ Comandos do projeto:
 O CI executou com sucesso os testes automatizados, ESLint, TypeScript, build Next.js e smoke test. O workflow de instalação limpa aplicou a migration #109 no PostgreSQL descartável, mas falhou ao iniciar o conjunto completo de containers porque a porta 54324 já estava ocupada pelo Inbucket; por isso, as asserções de integração e a verificação final de histórico foram ignoradas. A migration ainda precisa ser aplicada no Supabase de desenvolvimento e validada com duas sessões reais (participante autorizado e usuário não participante). O fluxo de retry da interface mantém a mensagem pendente na memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
 
 
+
+## Estado do Supabase de desenvolvimento
+
+O projeto Polyford possui uma entrada de histórico remota `20261128182032_issue_109_message_idempotency`, mas a inspeção read-only de `public.messages` não encontrou a coluna `client_message_id`. Para não criar uma migration local com timestamp anterior ao histórico remoto nem assumir o conteúdo de uma alteração já aplicada, esta entrega usa a versão posterior `20261128190000`. A migration desta PR ainda não foi aplicada ao projeto remoto; essa aplicação deve ocorrer após revisão e reconciliação do histórico.
+
 ## Preview e bloqueios externos
 
 O CI do GitHub concluiu com sucesso testes, ESLint, TypeScript, build Next.js e smoke test. O Preview da Vercel falhou no typecheck de `src/app/api/conversations/direct/route.ts:53` (TS2345: valor `number | undefined` passado onde `number` é exigido). Esse arquivo não integra as alterações desta issue; a rota foi preservada para não ampliar o escopo. O build do workflow CI passou.
