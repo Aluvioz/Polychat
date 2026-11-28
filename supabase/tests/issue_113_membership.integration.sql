@@ -61,8 +61,7 @@ values (
   now() - interval '1 hour'
 );
 
--- Exercise both RPCs with a service-role JWT claim. The SQL functions validate
--- the TI actor and persist the audit event in the same transaction.
+-- Exercise removal first, then verify that access is revoked before re-entry.
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
 select public.remove_group_member_with_audit(
@@ -70,6 +69,25 @@ select public.remove_group_member_with_audit(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   '22222222-2222-4222-8222-222222222222'
 );
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+insert into issue_113_results
+select 'removed_member_cannot_read_previous_messages', count(*) = 0,
+       'ended membership immediately removes message access'
+  from public.messages
+ where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+insert into issue_113_results
+select 'removed_member_cannot_read_previous_attachment', count(*) = 0,
+       'ended membership immediately removes attachment metadata access'
+  from public.attachments
+ where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+reset role;
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
 select public.add_group_member_with_audit(
   '11111111-1111-4111-8111-111111111111',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -169,7 +187,7 @@ select test_name, passed, detail from issue_113_results order by test_name;
 select case when bool_and(passed) then 'PASS' else 'FAIL' end as issue_113_result
   from issue_113_results;
 select 1 / case
-  when count(*) = 8 and bool_and(passed) then 1
+  when count(*) = 10 and bool_and(passed) then 1
   else 0
 end as assertions_passed
 from issue_113_results;
