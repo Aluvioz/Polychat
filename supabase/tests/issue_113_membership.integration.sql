@@ -150,4 +150,12 @@ select test_name, passed, detail from issue_113_results order by test_name;
 select case when bool_and(passed) then 'PASS' else 'FAIL' end as issue_113_result
   from issue_113_results;
 
+do $
+begin
+  if (select count(*) from issue_113_results) <> 7
+     or exists (select 1 from issue_113_results where not passed) then
+    raise exception 'Issue #113 integration assertions failed or were incomplete';
+  end if;
+end $;
+
 rollback;
