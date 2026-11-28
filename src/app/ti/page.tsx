@@ -31,7 +31,19 @@ const areas = [
   },
 ];
 
-export default function TIDashboardPage() {
+type TIDashboardPageProps = {
+  searchParams: Promise<{ __ti_loading_demo?: string }>;
+};
+
+export default async function TIDashboardPage({ searchParams }: TIDashboardPageProps) {
+  const params = await searchParams;
+
+  // Controlled demonstration only: the route remains protected by the TI proxy.
+  // This delay is activated only by an explicit query parameter and never affects normal visits.
+  if (params.__ti_loading_demo === "1") {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+
   return (
     <div className="ti-dashboard">
       <header className="ti-page-heading">
