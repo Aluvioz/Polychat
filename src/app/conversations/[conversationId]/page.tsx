@@ -64,7 +64,7 @@ export default function ConversationHistoryPage() {
         router.replace("/login");
         return;
       }
-      if (data?.user && data.user.role !== "user") {
+      if (response.status === 403 && data?.user?.role !== "user") {
         router.replace("/");
         return;
       }
