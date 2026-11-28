@@ -159,7 +159,6 @@ test("lists read timestamps only for the caller's sent messages in the selected 
     ok: true,
     receipts: [{
       messageId: firstMessageId,
-      readerProfileId: otherId,
       readAt,
     }],
   });
