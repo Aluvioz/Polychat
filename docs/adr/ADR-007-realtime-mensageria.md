@@ -166,3 +166,16 @@ A decisão geral da stack Supabase + Vercel registrada na ADR-003 não substitui
 - [Evidências da Issue #101](../security/issue-101-rls-evidence.md)
 - [Supabase — Realtime Authorization](https://supabase.com/docs/guides/realtime/authorization)
 - [Supabase — Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
+
+
+## Atualização da avaliação técnica — 28/11/2026
+
+A comparação documental entre Postgres Changes e Broadcast privado foi registrada em [Issue #110 — prova de conceito do Supabase Realtime](../messaging/issue-110-realtime-poc.md).
+
+A avaliação recomenda **Postgres Changes para o MVP**, condicionada à prova de conceito executável. O motivo principal é o requisito de revogação imediata: Postgres Changes aplica a RLS da tabela de origem aos eventos; a autorização de Broadcast privado é calculada no ingresso e mantida em cache durante a conexão, podendo continuar válida após a remoção de uma membership até atualização do JWT ou expiração.
+
+A consulta read-only ao catálogo do projeto Polyford encontrou somente `public.messages` na publicação `supabase_realtime`. A tabela `public.memberships` ainda precisará ser incluída por migration versionada para que o cliente observe o encerramento da própria membership e limpe o estado local. Filtros de subscription são apenas otimização e não substituem RLS.
+
+**Esta atualização não altera o status da ADR para Accepted.** A prova de conceito ao vivo/local ainda não foi executada. Também permanece pendente decidir e revisar o mecanismo de autenticação do cliente Realtime: a aplicação atual mantém access/refresh tokens em cookies HttpOnly e não possui cliente Supabase no browser; uma conexão direta exigirá uma solução explícita para fornecer/renovar o JWT sem enfraquecer desnecessariamente a sessão.
+
+Antes de aceitar esta ADR, executar os cenários definidos no documento da Issue #110, incluindo encerramento de membership com conexão aberta, interrupção de entrega de mensagens subsequentes, continuidade dos membros restantes e recuperação por histórico após reconexão.
