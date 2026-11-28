@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeNextRequest } from "@/auth/next-authorization.mjs";
-import {
-  listConversationReadReceipts,
-  markConversationMessagesRead,
-} from "@/conversations/conversation-messages-service.mjs";
+import { markConversationMessagesRead } from "@/conversations/conversation-messages-service.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
