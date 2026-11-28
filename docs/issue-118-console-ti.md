@@ -7,9 +7,13 @@
 - Exibe o catálogo T-02 a T-08 definido em `docs/ux/decisoes-produto-q018-q019.md`.
 - Mantém Usuários, Grupos, Consulta de conversas, Alertas, Auditoria e Configurações como indisponíveis, sem ações ou links falsos.
 - Não apresenta contagens, indicadores, nomes ou eventos fictícios.
-- Inclui estados de carregamento, erro, acesso negado, sessão expirada e indisponibilidade de validação.
+- Inclui estados de carregamento, feedback de erro/indisponibilidade, acesso negado e sessão expirada. Um Error Boundary dedicado e botão de retry não são requisitos desta entrega.
 - Direciona o login de usuários TI para `/ti`; os demais perfis mantêm o destino atual.
 - Não implementa as funcionalidades das Issues #117, #119 ou #120.
+
+## Decisão de escopo — Error Boundary
+
+Para a Issue #118 / PR #177, a decisão de escopo é não exigir um Error Boundary dedicado do Next.js nem a homologação de um botão de retry associado. Permanecem aplicáveis os estados de feedback de erro, acesso negado, sessão expirada e indisponibilidade já previstos no fluxo. Esta decisão delimita o critério de aceite desta entrega; não declara que um Error Boundary foi implementado ou homologado.
 
 ## Segurança e integração
 
@@ -97,9 +101,11 @@ Em 27/11/2026, o responsável confirmou que a captura enviada nesta conversa foi
 
 Esta evidência confirma o carregamento visual do Dashboard autenticado em produção conforme declaração do responsável e captura fornecida. A imagem, por si só, não expõe identificador da sessão, claims ou logs de autenticação; por isso, a identidade da conta e o ambiente são registrados com base na confirmação expressa do responsável. A senha não foi registrada nem incluída na documentação.
 
-### Configuração Preview — bloqueio separado
+### Configuração Preview — atualização em 28/11/2026
 
-A inspeção anterior do projeto Vercel `polyford` identificou variáveis compartilhadas entre Production, Preview e Development, com `NEXT_PUBLIC_SUPABASE_URL` apontando para Polyford produção e sem variáveis específicas para a branch `feat/issue-118-ti-console-dashboard`. O Preview atual, portanto, não está isolado do banco de produção. A captura acima foi declarada como realizada no ambiente de produção; ela não comprova isolamento do Preview nem altera esse achado de configuração.
+A inspeção anterior identificou variáveis compartilhadas entre Production, Preview e Development. Em 28/11/2026, a configuração Vercel foi ajustada para separar os alvos: as variáveis de produção permaneceram restritas a Production; `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de Preview/Development passaram a apontar para o Polyfordtest; e `SUPABASE_SECRET_KEY` de Preview/Development foi configurada pelo responsável com a chave do projeto de homologação. Os valores secretos não foram lidos nem registrados.
+
+Foi gerado um deployment Preview para a branch `feat/issue-118-ti-console-dashboard` (deployment `dpl_8dzvTx9BXR3bpwZ3YWo6TJF7oURo`, estado `READY`). O responsável confirmou que conseguiu autenticar-se nesse Preview. Isso registra a validação funcional relatada e a configuração de variáveis; não equivale a uma inspeção independente dos valores secretos em runtime. O bloqueio de isolamento deve ser reavaliado pelo SQA à luz dessa atualização.
 
 ### Resultado atualizado da homologação — 27/11/2026
 
@@ -112,18 +118,16 @@ O responsável confirmou que os seguintes cenários foram aprovados em produçã
 Os seguintes cenários não puderam ser executados no contexto de homologação disponibilizado:
 1. Logout.
 2. Expiração da sessão.
-3. Error boundary em condição de falha controlada.
+
+A validação de Error Boundary dedicado e botão de retry foi retirada dos critérios desta entrega por decisão de escopo; portanto, não é registrada como teste pendente nem como resultado PASS.
 
 O carregamento do Dashboard foi observado como lento. Esse comportamento fica registrado como observação de desempenho, sem atribuição de causa ou declaração de aprovação de performance. Não foi fornecida medição de duração, trace ou perfil de rede que permita diagnosticar a origem.
 
-As limitações acima não devem ser convertidas em resultados PASS nem em defeitos confirmados. A homologação fica classificada como parcial: os quatro cenários aprovados estão registrados, enquanto logout, expiração e error boundary permanecem não verificados. A lentidão permanece como observação que requer avaliação.
+As limitações acima não devem ser convertidas em resultados PASS nem em defeitos confirmados. A homologação fica classificada como parcial: os quatro cenários aprovados estão registrados, enquanto logout e expiração permanecem não verificados. Error Boundary dedicado não é gate desta entrega. A lentidão permanece como observação que requer avaliação.
 
 ### Avaliação e encaminhamento ao SQA
 
-Solicita-se ao SQA parecer explícito sobre:
-- se logout, expiração de sessão e error boundary são bloqueadores para aprovação desta entrega, considerando a impossibilidade prática de executá-los no ambiente atual;
-- se a lentidão observada exige correção nesta PR ou pode ser acompanhada separadamente, mediante evidência técnica;
-- quais evidências alternativas, se necessárias, são aceitáveis para encerrar os pontos não verificáveis.
+Solicita-se ao SQA novo parecer considerando a decisão de escopo de não exigir Error Boundary dedicado nem botão de retry nesta entrega, bem como a atualização da configuração Preview para Polyfordtest. Permanecem para avaliação os cenários de logout/expiração não verificados e a observação de lentidão, sem presumir aprovação nem defeito.
 
 Até o parecer, a PR permanece em Draft. Não se declara homologação integral, não se solicita merge e não se encerra a Issue #118.
 
@@ -131,4 +135,9 @@ Até o parecer, a PR permanece em Draft. Não se declara homologação integral,
 
 No momento desta atualização, a PR #177 está aberta, em Draft, com base `main`. O HEAD de código/documentação validado antes deste registro é `766b11a72a243cee5a23e723e700f0cbd2c42d54`; esta atualização documental gera um novo commit e exige revalidação dos workflows nesse novo HEAD.
 
-A aprovação técnica integral continua condicionada à homologação TI autenticada, à comprovação de loading/error boundary e a novo parecer SQA. Não houve merge nem encerramento da Issue #118.
+A aprovação técnica integral continua condicionada à revisão dos gates de ambiente Preview e loading, à avaliação dos cenários ainda não verificados e a novo parecer SQA. Error Boundary dedicado não integra os critérios desta entrega. Não houve merge nem encerramento da Issue #118.
+
+
+## Atualização de escopo e solicitação de reavaliação — 28/11/2026
+
+A decisão registrada para esta entrega é não exigir Error Boundary dedicado nem botão de retry. Os estados de loading, feedback de erro/indisponibilidade, acesso negado e sessão expirada permanecem distintos e não são removidos por essa decisão. A configuração Preview foi atualizada para Polyfordtest e o responsável confirmou login no deployment Preview. Solicita-se ao SQA reavaliar os dois pontos à luz dessas alterações. A PR continua aberta e em Draft até decisão técnica; nenhuma alteração de código de autenticação ou merge foi realizada nesta etapa.
