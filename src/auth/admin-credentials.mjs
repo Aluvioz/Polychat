@@ -143,7 +143,10 @@ export async function resetUserPassword({
         config, fetchImpl, actor, profileId, outcome: "failure",
       });
     } catch {
-      // The public response remains generic; neither provider nor audit details escape.
+      throw serviceError(
+        503,
+        "A operação de redefinição falhou e não foi possível confirmar seu registro na auditoria.",
+      );
     }
     throw serviceError(503, "Não foi possível redefinir a senha.");
   }
@@ -154,7 +157,10 @@ export async function resetUserPassword({
         config, fetchImpl, actor, profileId, outcome: "failure",
       });
     } catch {
-      // Preserve the generic failure response.
+      throw serviceError(
+        503,
+        "A operação de redefinição falhou e não foi possível confirmar seu registro na auditoria.",
+      );
     }
     throw serviceError(503, "Não foi possível redefinir a senha.");
   }
