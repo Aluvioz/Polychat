@@ -13,14 +13,21 @@ as $$
     or exists (
       select 1
         from public.messages m
-        join public.memberships ms
-          on ms.conversation_id = m.conversation_id
-         and ms.profile_id = (select auth.uid())
-         and ms.ended_at is null
-         and ms.joined_at <= m.created_at
+        join public.conversations c on c.id = m.conversation_id
        where m.id = p_message_id
          and private.is_active_profile((select auth.uid()))
          and private.can_read_conversation(m.conversation_id)
+         and (
+           c.kind = 'direct'
+           or exists (
+             select 1
+               from public.memberships ms
+              where ms.conversation_id = m.conversation_id
+                and ms.profile_id = (select auth.uid())
+                and ms.ended_at is null
+                and ms.joined_at <= m.created_at
+           )
+         )
     );
 $$;
 
