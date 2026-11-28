@@ -208,3 +208,23 @@ test("maps database transport failure to a recoverable service error", async () 
   assert.equal(result.status, 503);
   assert.equal(JSON.stringify(result).includes("internal database details"), false);
 });
+
+
+test("rejects reuse of a message id in a different conversation", async () => {
+  const differentConversationId = "99999999-9999-4999-8999-999999999999";
+  const result = await persistTextMessage({
+    id: messageId,
+    conversationId: differentConversationId,
+    senderProfileId,
+    body: "Olá",
+    accessToken: "user-jwt",
+    env,
+    fetchImpl: async (_url, options) => options.method === "POST"
+      ? new Response("[]", { status: 201 })
+      : new Response(JSON.stringify([storedMessage]), { status: 200 }),
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+  assert.equal(result.reason, "idempotency_conflict");
+});
