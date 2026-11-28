@@ -238,6 +238,128 @@ export async function markConversationMessagesRead({
 
 
 /**
+ * Persists a text message with a caller-generated idempotency key.
+ * The caller JWT is used for every Data API operation so PostgreSQL RLS
+ * remains the authority for active membership and conversation status.
+ * @returns {Promise<{ok: true, message: object, duplicate: boolean} | {ok: false, status: number, reason: string}>}
+ */
+export async function sendConversationMessage({
+  accessToken,
+  senderProfileId,
+  conversationId,
+  body,
+  clientMessageId,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  if (!accessToken) return { ok: false, status: 401, reason: "unauthorized" };
+  if (!UUID_PATTERN.test(senderProfileId ?? "") ||
+      !UUID_PATTERN.test(conversationId ?? "") ||
+      !UUID_PATTERN.test(clientMessageId ?? "") ||
+      typeof body !== "string" || body.trim().length === 0) {
+    return { ok: false, status: 400, reason: "invalid_message" };
+  }
+
+  const normalizedBody = body.trim();
+  const config = configuration(env);
+  if (!config) return { ok: false, status: 503, reason: "configuration_unavailable" };
+
+  const insertUrl = new URL(config.baseUrl + "/rest/v1/messages");
+  insertUrl.searchParams.set("on_conflict", "sender_profile_id,client_message_id");
+  insertUrl.searchParams.set(
+    "select",
+    "id,conversation_id,sender_profile_id,body,created_at,edited_at,deleted_at,client_message_id",
+  );
+
+  let insert;
+  try {
+    insert = await fetchImpl(insertUrl, {
+      method: "POST",
+      headers: {
+        ...headers(config, accessToken),
+        Prefer: "resolution=ignore-duplicates,return=representation",
+      },
+      body: JSON.stringify({
+        conversation_id: conversationId,
+        sender_profile_id: senderProfileId,
+        body: normalizedBody,
+        client_message_id: clientMessageId,
+      }),
+      cache: "no-store",
+    });
+  } catch {
+    // The write may have reached Postgres before the connection failed.
+    // The client must retry with the same clientMessageId.
+    return { ok: false, status: 503, reason: "database_unavailable_retry_same_key" };
+  }
+
+  if (insert.status === 401) return { ok: false, status: 401, reason: "session_invalid" };
+  if (insert.status === 403) return { ok: false, status: 403, reason: "forbidden" };
+  if (!insert.ok) return { ok: false, status: 503, reason: "database_unavailable" };
+
+  const insertedRows = await insert.json().catch(() => null);
+  if (!Array.isArray(insertedRows)) {
+    return { ok: false, status: 503, reason: "invalid_database_response" };
+  }
+
+  let row = insertedRows[0] ?? null;
+  let duplicate = false;
+  if (!row) {
+    const lookupUrl = new URL(config.baseUrl + "/rest/v1/messages");
+    lookupUrl.search = new URLSearchParams({
+      select: "id,conversation_id,sender_profile_id,body,created_at,edited_at,deleted_at,client_message_id",
+      sender_profile_id: "eq." + senderProfileId,
+      client_message_id: "eq." + clientMessageId,
+      limit: "1",
+    }).toString();
+
+    let lookup;
+    try {
+      lookup = await fetchImpl(lookupUrl, {
+        headers: headers(config, accessToken),
+        cache: "no-store",
+      });
+    } catch {
+      return { ok: false, status: 503, reason: "database_unavailable" };
+    }
+    if (lookup.status === 401) return { ok: false, status: 401, reason: "session_invalid" };
+    if (lookup.status === 403) return { ok: false, status: 403, reason: "forbidden" };
+    if (!lookup.ok) return { ok: false, status: 503, reason: "database_unavailable" };
+    const rows = await lookup.json().catch(() => null);
+    if (!Array.isArray(rows) || rows.length > 1) {
+      return { ok: false, status: 503, reason: "invalid_database_response" };
+    }
+    row = rows[0] ?? null;
+    if (!row) return { ok: false, status: 503, reason: "message_confirmation_unavailable" };
+    if (row.conversation_id !== conversationId || row.body !== normalizedBody) {
+      return { ok: false, status: 409, reason: "idempotency_key_conflict" };
+    }
+    duplicate = true;
+  }
+
+  if (!validMessage(row) ||
+      row.conversation_id !== conversationId ||
+      row.sender_profile_id !== senderProfileId ||
+      row.client_message_id !== clientMessageId) {
+    return { ok: false, status: 503, reason: "invalid_database_response" };
+  }
+
+  return {
+    ok: true,
+    duplicate,
+    message: {
+      id: row.id.toLowerCase(),
+      body: row.deleted_at ? null : row.body,
+      senderProfileId: row.sender_profile_id.toLowerCase(),
+      createdAt: row.created_at,
+      editedAt: row.edited_at,
+      deletedAt: row.deleted_at,
+    },
+  };
+}
+
+
+/**
  * Lists persisted read receipts for messages sent by the authenticated user.
  * The messages query is scoped to the selected conversation and sender; RLS
  * on message_reads determines which receipt rows the caller may observe.
