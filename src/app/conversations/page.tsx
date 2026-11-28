@@ -42,7 +42,7 @@ export default function ConversationsPage() {
       const response = await fetch("/api/conversations", { cache: "no-store" });
       const data = await response.json().catch(() => null);
       if (response.status === 401) { router.replace("/login"); return; }
-      if (data?.user && data.user.role !== "user") { router.replace("/"); return; }
+      if (response.status === 403 && data?.user?.role !== "user") { router.replace("/"); return; }
       if (!response.ok || !data?.user || !Array.isArray(data?.conversations)) {
         setError(data?.error ?? "Não foi possível carregar as conversas.");
         return;
