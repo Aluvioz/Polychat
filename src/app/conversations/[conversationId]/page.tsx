@@ -186,12 +186,13 @@ export default function ConversationHistoryPage() {
         return;
       }
       if (!response.ok) {
-        if (response.status === 409) pendingAttempt.current = null;
+        // A 409 is a permanent idempotency conflict, not a retryable transport
+        // failure. Keep the key so another click cannot silently create a new row.
         setSendError(
           response.status === 403
             ? "Você não tem permissão para enviar mensagens nesta conversa."
             : response.status === 409
-              ? "Não foi possível confirmar esta tentativa. Tente enviar novamente."
+              ? "Este identificador já está associado a outra mensagem. Edite o texto para iniciar uma nova tentativa."
               : data?.error ?? "Não foi possível enviar a mensagem. Tente novamente.",
         );
         return;
