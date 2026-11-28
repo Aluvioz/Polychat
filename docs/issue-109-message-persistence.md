@@ -44,10 +44,7 @@ Comandos do projeto:
 
 ## Limitações e evidências pendentes
 
-Uma execução anterior do CI passou em testes automatizados, ESLint, TypeScript, build Next.js e smoke test. Depois disso, o alvo `on_conflict` e a sequência da migration foram corrigidos; a revisão atual ainda precisa de uma nova execução de CI. A primeira instalação limpa aplicou uma revisão anterior da migration em PostgreSQL descartável, mas falhou ao iniciar todos os containers porque a porta 54324 já estava ocupada pelo Inbucket; as asserções de integração foram ignoradas. Essa execução não valida a migration atual. A migration atual ainda precisa ser validada em instalação limpa e aplicada no Supabase de desenvolvimento após reconciliação do histórico. O fluxo de retry da interface mantém a mensagem pendente na memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
-
-
-
+Uma execução anterior do CI passou em testes automatizados, ESLint, TypeScript, build Next.js e smoke test. Depois disso, o alvo `on_conflict` e a sequência da migration foram corrigidos; a revisão atual ainda precisa de uma nova execução de CI. A primeira instalação limpa aplicou uma revisão anterior da migration em PostgreSQL descartável, mas falhou ao iniciar todos os containers porque a porta 54324 já estava ocupada pelo Inbucket; as asserções de integração foram ignoradas. Essa execução não valida a migration atual. O fluxo de retry da interface mantém a mensagem pendente em memória da página; recarregar/fechar a página antes da confirmação não é coberto por uma fila durável no cliente. A homologação de realtime requer confirmar a publicação `supabase_realtime` e observar o evento após commit no ambiente.
 
 ## Revisão read-only das policies no Supabase
 
@@ -55,12 +52,18 @@ No projeto Polyford, a policy `messages_insert_member` exige `sender_profile_id 
 
 ## Estado do Supabase de desenvolvimento
 
-O projeto Polyford possui uma entrada de histórico remota `20261128182032_issue_109_message_idempotency`, mas a inspeção read-only de `public.messages` não encontrou a coluna `client_message_id`. Para não criar uma migration local com timestamp anterior ao histórico remoto nem assumir o conteúdo de uma alteração já aplicada, esta entrega usa a versão posterior `20261128190000`. A migration desta PR ainda não foi aplicada ao projeto remoto; essa aplicação deve ocorrer após revisão e reconciliação do histórico.
+A inspeção do projeto Polyford encontrou a entrada remota `20261128182032_issue_109_message_idempotency` no histórico, mas a tabela `public.messages` não possuía a coluna `client_message_id`, o índice único correspondente nem a permissão de INSERT nessa coluna. A publicação `supabase_realtime` também não incluía `public.messages`. Isso explica a falha de persistência: a rota enviava a coluna idempotente, mas o schema remoto não estava alinhado e a aplicação convertia a resposta de erro do PostgREST em `503`, mantendo a mensagem pendente.
+
+A correção foi aplicada no Supabase de desenvolvimento pela migration remota `20261128195938_issue_109_message_idempotency_repair`. A verificação posterior confirmou:
+- coluna `client_message_id uuid` presente;
+- índice único `messages_sender_client_message_unique` em `(sender_profile_id, client_message_id)`;
+- privilégio `INSERT` da coluna para `authenticated`;
+- tabela `public.messages` incluída na publicação `supabase_realtime`.
+
+O SQL correspondente foi versionado na branch desta PR como `supabase/migrations/20261128195938_issue_109_message_idempotency_repair.sql`, para manter o repositório alinhado ao histórico remoto. A migration original de 19:00 foi preservada.
 
 ## Preview e bloqueios externos
 
-Uma execução anterior do CI concluiu com sucesso. O Preview da Vercel falhou no typecheck de `src/app/api/conversations/direct/route.ts:53` (TS2345: valor `number | undefined` passado onde `number` é exigido). Esse arquivo não integra as alterações desta issue; a rota foi preservada para não ampliar o escopo. O resultado do Preview para o commit atual ainda está pendente.
+O Preview da Vercel do commit anterior `42463b1` foi concluído como `READY`. Após a correção de schema, a migration de reparo foi versionada na branch; o novo commit precisa concluir CI e gerar um Preview atualizado. Ainda é necessária uma tentativa real de envio autenticada no Preview para confirmar a resposta ponta a ponta. A instalação local de Supabase ainda não teve suas asserções de integração concluídas, pois a inicialização dos containers foi interrompida anteriormente pela porta 54324 ocupada pelo Inbucket.
 
-A primeira tentativa de instalação limpa aplicou uma revisão anterior da migration no PostgreSQL descartável, mas a inicialização dos containers foi interrompida porque a porta 54324 estava ocupada pelo Inbucket. As asserções de integração foram ignoradas; uma nova execução da versão atual ainda é necessária.
-
-Este documento descreve a implementação e as evidências atuais; não declara aplicação da migration no Supabase de desenvolvimento nem homologação SQA.
+Este documento registra a correção de schema e as evidências verificadas; não declara homologação SQA nem aprovação final.
