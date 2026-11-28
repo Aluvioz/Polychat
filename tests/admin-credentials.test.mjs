@@ -157,3 +157,51 @@ test("retorna falha explícita se a atualização ocorrer mas a auditoria não p
     actor: ti, profileId, password: "valid-password", env, fetchImpl,
   }), (error) => error.status === 503 && error.message.includes("auditoria"));
 });
+
+
+test("não ignora falha da auditoria quando o provedor rejeita a atualização", async () => {
+  const { fetchImpl } = mockFetch([
+    profileLookup,
+    { ...authUpdate, respond: () => json({ message: "provider internal detail" }, 500) },
+    { ...auditWrite, respond: () => json({ message: "audit internal detail" }, 500) },
+  ]);
+
+  await assert.rejects(resetUserPassword({
+    actor: ti, profileId, password: "sensitive-password", env, fetchImpl,
+  }), (error) => {
+    assert.equal(error.status, 503);
+    assert.equal(
+      error.message,
+      "A operação de redefinição falhou e não foi possível confirmar seu registro na auditoria.",
+    );
+    assert.equal(error.message.includes("provider"), false);
+    assert.equal(error.message.includes("audit internal"), false);
+    assert.equal(error.message.includes("sensitive-password"), false);
+    return true;
+  });
+});
+
+test("não ignora falha da auditoria quando a chamada ao provedor lança erro", async () => {
+  const { fetchImpl } = mockFetch([
+    profileLookup,
+    {
+      ...authUpdate,
+      respond: () => { throw new Error("provider network detail"); },
+    },
+    { ...auditWrite, respond: () => json({ message: "audit internal detail" }, 500) },
+  ]);
+
+  await assert.rejects(resetUserPassword({
+    actor: ti, profileId, password: "sensitive-password", env, fetchImpl,
+  }), (error) => {
+    assert.equal(error.status, 503);
+    assert.equal(
+      error.message,
+      "A operação de redefinição falhou e não foi possível confirmar seu registro na auditoria.",
+    );
+    assert.equal(error.message.includes("provider"), false);
+    assert.equal(error.message.includes("audit internal"), false);
+    assert.equal(error.message.includes("sensitive-password"), false);
+    return true;
+  });
+});
