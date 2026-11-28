@@ -19,10 +19,11 @@ insert into public.conversations (id, kind, name, created_by_profile_id, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','group','Issue 113 test',
         '11111111-1111-4111-8111-111111111111','active');
 
-insert into public.memberships (conversation_id, profile_id, added_by_profile_id)
+insert into public.memberships (conversation_id, profile_id, added_by_profile_id, joined_at)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         '22222222-2222-4222-8222-222222222222',
-        '11111111-1111-4111-8111-111111111111');
+        '11111111-1111-4111-8111-111111111111',
+        now() - interval '2 hours');
 
 insert into public.messages (id, conversation_id, sender_profile_id, body, created_at)
 values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
