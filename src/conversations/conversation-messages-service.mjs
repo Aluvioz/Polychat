@@ -428,7 +428,6 @@ export async function listConversationReadReceipts({
       }
       receipts.push({
         messageId: row.id.toLowerCase(),
-        readerProfileId: receipt.reader_profile_id.toLowerCase(),
         readAt: receipt.read_at,
       });
     }
