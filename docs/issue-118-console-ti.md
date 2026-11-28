@@ -141,3 +141,18 @@ A aprovação técnica integral continua condicionada à revisão dos gates de a
 ## Atualização de escopo e solicitação de reavaliação — 28/11/2026
 
 A decisão registrada para esta entrega é não exigir Error Boundary dedicado nem botão de retry. Os estados de loading, feedback de erro/indisponibilidade, acesso negado e sessão expirada permanecem distintos e não são removidos por essa decisão. A configuração Preview foi atualizada para Polyfordtest e o responsável confirmou login no deployment Preview. Solicita-se ao SQA reavaliar os dois pontos à luz dessas alterações. A PR continua aberta e em Draft até decisão técnica; nenhuma alteração de código de autenticação ou merge foi realizada nesta etapa.
+
+
+## Revalidação final do CI no HEAD da PR — 28/11/2026
+
+A pendência de revalidação do CI apontada pelo SQA no comentário [7244115089](https://github.com/Aluvioz/Polychat/pull/177#issuecomment-7244115089) foi atendida.
+
+- Workflow: `.github/workflows/ci.yml` (CI principal).
+- Execução manual: [run 46187053683](https://github.com/Aluvioz/Polychat/actions/runs/46187053683).
+- Evento: `workflow_dispatch`.
+- Branch: `feat/issue-118-ti-console-dashboard`.
+- Commit validado: `2809338e4097d506185d5dd6b7aacc086a1411ab`, correspondente ao HEAD da PR no momento da execução.
+- Resultado: `completed / success`.
+- Etapas concluídas com sucesso: instalação de dependências, testes automatizados, ESLint, typecheck, build Next.js e smoke test da aplicação.
+
+Esta execução confirma o gate de CI solicitado pelo SQA para o HEAD então vigente. Não representa aprovação SQA, homologação integral, merge ou encerramento da Issue #118. A PR permanece aberta e em Draft enquanto se aguarda o novo parecer técnico.
