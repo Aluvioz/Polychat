@@ -6,7 +6,7 @@
 - O identificador do remetente é obtido da sessão validada no servidor; não é aceito do corpo da requisição.
 - A gravação usa o JWT do próprio usuário no Supabase Data API. As políticas RLS existentes continuam responsáveis por validar perfil ativo, participação vigente e conversa ativa.
 - A resposta HTTP de sucesso só é enviada depois que o Supabase confirma a gravação.
-- A coluna `messages.client_message_id` e o índice único parcial por remetente implementam idempotência. O cliente deve gerar um UUID por envio lógico e reutilizá-lo em todas as tentativas.
+- A coluna `messages.client_message_id` e o índice único por remetente/chave implementam idempotência. O índice inclui linhas legadas com chave nula (PostgreSQL permite múltiplos NULLs em índice UNIQUE), e o endpoint informa explicitamente `on_conflict=sender_profile_id,client_message_id` ao PostgREST. O cliente deve gerar um UUID por envio lógico e reutilizá-lo em todas as tentativas.
 - Uma repetição com a mesma chave e o mesmo conteúdo retorna a mensagem persistida; reutilização da chave com conversa ou conteúdo diferente retorna conflito.
 - A migration adiciona `public.messages` à publicação padrão `supabase_realtime`, quando essa publicação existe e a tabela ainda não está nela. O evento é consequência da gravação confirmada no banco.
 - A tela de conversa permite enviar texto e mantém uma tentativa pendente em memória para retry com a mesma chave quando a conexão volta, além de oferecer retry manual.
