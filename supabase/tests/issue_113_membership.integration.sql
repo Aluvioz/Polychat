@@ -14,6 +14,7 @@ insert into auth.users (id,aud,role,email,created_at,updated_at,raw_app_meta_dat
 ('33333333-3333-4333-8333-333333333333','authenticated','authenticated','other-113@rls.invalid',now(),now(),'{}','{}');
 
 update public.profiles set role = 'ti' where id = '11111111-1111-4111-8111-111111111111';
+update public.profiles set is_active = false where id = '33333333-3333-4333-8333-333333333333';
 
 insert into public.conversations (id, kind, name, created_by_profile_id, status)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','group','Issue 113 test',
@@ -146,16 +147,31 @@ select 'user_cannot_leave_group', count(*) = 1,
 
 reset role;
 
+set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
+do $inactive_account$
+begin
+  begin
+    perform public.add_group_member_with_audit(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '33333333-3333-4333-8333-333333333333'
+    );
+    insert into issue_113_results values ('inactive_account_rejected', false, 'inactive account unexpectedly added');
+  exception when invalid_parameter_value then
+    insert into issue_113_results values ('inactive_account_rejected', true, 'database rejected inactive account');
+  end;
+end;
+$inactive_account$;
+reset role;
+
 select test_name, passed, detail from issue_113_results order by test_name;
 select case when bool_and(passed) then 'PASS' else 'FAIL' end as issue_113_result
   from issue_113_results;
-
-do $
-begin
-  if (select count(*) from issue_113_results) <> 7
-     or exists (select 1 from issue_113_results where not passed) then
-    raise exception 'Issue #113 integration assertions failed or were incomplete';
-  end if;
-end $;
+select 1 / case
+  when count(*) = 8 and bool_and(passed) then 1
+  else 0
+end as assertions_passed
+from issue_113_results;
 
 rollback;
