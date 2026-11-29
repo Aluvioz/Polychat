@@ -34,6 +34,7 @@ export default function ConversationHistoryPage() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [readReceipts, setReadReceipts] = useState<Record<string, string[]>>({});
   const [cursor, setCursor] = useState<Cursor | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -57,9 +58,38 @@ export default function ConversationHistoryPage() {
     }).catch(() => null);
   }, [conversationId]);
 
+  const loadReadReceipts = useCallback(async (items: Message[], readerProfileId: string) => {
+    const ownMessageIds = items
+      .filter((message) => message.senderProfileId === readerProfileId)
+      .map((message) => message.id);
+    if (ownMessageIds.length === 0) return;
+
+    const query = new URLSearchParams();
+    for (const messageId of ownMessageIds) query.append("messageId", messageId);
+    try {
+      const response = await fetch(
+        `/api/conversations/${conversationId}/read?${query.toString()}`,
+        { cache: "no-store" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !Array.isArray(data?.receipts)) return;
+
+      const grouped: Record<string, string[]> = {};
+      for (const receipt of data.receipts) {
+        if (!receipt || typeof receipt.messageId !== "string" ||
+            typeof receipt.readAt !== "string" || !Number.isFinite(Date.parse(receipt.readAt))) continue;
+        (grouped[receipt.messageId] ??= []).push(receipt.readAt);
+      }
+      setReadReceipts((current) => ({ ...current, ...grouped }));
+    } catch {
+      // Receipt lookup is supplementary; it must not make persisted history unavailable.
+    }
+  }, [conversationId]);
+
   const loadInitial = useCallback(async () => {
     setLoading(true);
     setError("");
+    setReadReceipts({});
     try {
       const sessionResponse = await fetch("/api/auth/session", { cache: "no-store" });
       if (sessionResponse.status === 401) {
@@ -92,12 +122,13 @@ export default function ConversationHistoryPage() {
       setHasMore(Boolean(data.hasMore));
       setCursor(data.nextCursor ?? null);
       await markRead(chronological, sessionData.user.id);
+      await loadReadReceipts(chronological, sessionData.user.id);
     } catch {
       setError("Não foi possível conectar ao serviço de mensagens.");
     } finally {
       setLoading(false);
     }
-  }, [conversationId, markRead, router]);
+  }, [conversationId, loadReadReceipts, markRead, router]);
 
   useEffect(() => {
     void Promise.resolve().then(() => loadInitial());
@@ -130,7 +161,10 @@ export default function ConversationHistoryPage() {
       setMessages((current) => [...older, ...current]);
       setHasMore(Boolean(data.hasMore));
       setCursor(data.nextCursor ?? null);
-      if (user?.id) await markRead(older, user.id);
+      if (user?.id) {
+        await markRead(older, user.id);
+        await loadReadReceipts(older, user.id);
+      }
     } catch {
       setError("Não foi possível conectar ao serviço de mensagens.");
     } finally {
@@ -256,6 +290,11 @@ export default function ConversationHistoryPage() {
                       </div>
                       <p>{message.deletedAt ? "Mensagem removida" : message.body ?? "Anexo"}</p>
                       {message.editedAt && !message.deletedAt ? <small>Mensagem editada</small> : null}
+                      {own && (readReceipts[message.id]?.length ?? 0) > 0 ? (
+                        <small className="history-message-read">
+                          Leitura registrada: {(readReceipts[message.id] ?? []).map(formatMessageDate).join(" · ")}
+                        </small>
+                      ) : null}
                     </li>
                   );
                 })}

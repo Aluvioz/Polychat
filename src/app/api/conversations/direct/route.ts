@@ -49,17 +49,21 @@ export async function POST(request: NextRequest) {
     accessToken: authorization.session.accessToken,
   });
 
-  if ("status" in result) {
-    return json(result.status, {
-      error: result.status === 401
-        ? "Sessão inválida ou expirada."
-        : result.status === 403
-          ? "Destinatário indisponível ou conversa sem acesso autorizado."
-          : result.status === 400
-            ? "Não foi possível abrir uma conversa com esse destinatário."
-            : "Serviço de conversas indisponível.",
-    });
+  if ("conversationId" in result && typeof result.conversationId === "string") {
+    return json(200, { conversationId: result.conversationId });
   }
 
-  return json(200, { conversationId: result.conversationId });
+  const status = "status" in result && typeof result.status === "number"
+    ? result.status
+    : 503;
+
+  return json(status, {
+    error: status === 401
+      ? "Sessão inválida ou expirada."
+      : status === 403
+        ? "Destinatário indisponível ou conversa sem acesso autorizado."
+        : status === 400
+          ? "Não foi possível abrir uma conversa com esse destinatário."
+          : "Serviço de conversas indisponível.",
+  });
 }
