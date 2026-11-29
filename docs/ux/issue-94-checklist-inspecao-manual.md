@@ -9,36 +9,36 @@
 
 | ID | Ação e verificação observável | Resultado | Evidência |
 |---|---|---|---|
-| M94-01 | Abrir index.html, sem erro no console; escolher Usuário mobile | PENDENTE | — |
-| M94-02 | U-01: erro de login genérico, sem revelar conta; entrar ficticiamente | PENDENTE | — |
-| M94-03 | U-02: localizar conversa recente e não lidas; aviso de monitoramento é etapa auxiliar, sem código de tarefa | PENDENTE | — |
-| M94-04 | U-03: iniciar conversa individual pela busca contextual; Rafael correto e busca sem resultado | PENDENTE | — |
-| M94-05 | U-04: localizar grupo, consultar participantes e distinguir histórico do grupo do individual | PENDENTE | — |
-| M94-06 | U-05: enviar mensagem fictícia; status avisa que não houve envio real | PENDENTE | — |
-| M94-07 | U-06: selecionar PDF/JPEG; U-07: entender erros de arquivo, tamanho, quantidade, PDF com senha, scanner indisponível e recuperação | PENDENTE | — |
-| M94-08 | U-08: sessão expirada ou offline; reconhecer estado e próximo passo, sem confirmação de entrega real | PENDENTE | — |
-| M94-09 | T-01: login demonstrativo; dashboard TI é tela auxiliar, não outra tarefa | PENDENTE | — |
-| M94-10 | T-02: busca de conta e vazio; desativação Cancelar/Confirmar e foco restaurado | PENDENTE | — |
-| M94-11 | T-03: grupo, confirmação de remoção e texto sobre revogação imediata | PENDENTE | — |
-| M94-12 | T-04: consulta/exportação/edição fictícias e informação da auditoria | PENDENTE | — |
-| M94-13 | T-05: alertas baixa/média/alta, prazos e ausência de bloqueio automático | PENDENTE | — |
-| M94-14 | T-06: somente lista de termos e quotas; nenhuma configuração genérica extra | PENDENTE | — |
-| M94-15 | Abrir Auditoria TI (tela auxiliar sem código T-07), perceber que eventos são fictícios e não persistidos | PENDENTE | — |
+| M94-01 | Abrir index.html, sem erro no console; escolher Usuário mobile | PASS | Abertura local, perfil mobile, console sem erros/avisos exibidos após percurso amostral (192939). |
+| M94-02 | U-01: erro de login genérico, sem revelar conta; entrar ficticiamente | PASS | Erro genérico e entrada fictícia; aviso de monitoramento; registro parcial anterior + 190524/190535. |
+| M94-03 | U-02: localizar conversa recente e não lidas; aviso de monitoramento é etapa auxiliar, sem código de tarefa | PASS | Recentes, não lidas, vazio; registro anterior + 191622. |
+| M94-04 | U-03: iniciar conversa individual pela busca contextual; Rafael correto e busca sem resultado | PARCIAL | Busca contextual, Rafael e vazio observados; filtro positivo digitado não comprovado; 154604. |
+| M94-05 | U-04: localizar grupo, consultar participantes e distinguir histórico do grupo do individual | PASS | Grupo, participantes, histórico distinto; registro anterior. |
+| M94-06 | U-05: enviar mensagem fictícia; status avisa que não houve envio real | PASS com ressalva | Envio simulado e status sem entrega (192826); retry duplica bolha e toast sobrepõe controles (190305/190316). |
+| M94-07 | U-06: selecionar PDF/JPEG; U-07: entender erros de arquivo, tamanho, quantidade, PDF com senha, scanner indisponível e recuperação | PASS | PDF/JPEG e exemplos de erro/recuperação, sem transferência real; registro anterior. |
+| M94-08 | U-08: sessão expirada ou offline; reconhecer estado e próximo passo, sem confirmação de entrega real | PASS | Offline e sessão expirada; registro anterior. |
+| M94-09 | T-01: login demonstrativo; dashboard TI é tela auxiliar, não outra tarefa | PASS | Login fictício TI, dashboard auxiliar; 190653/192844. |
+| M94-10 | T-02: busca de conta e vazio; desativação Cancelar/Confirmar e foco restaurado | PASS | Busca positiva/vazio, confirmação/cancelamento, Escape e foco restaurado; 155755, 185209/185218. |
+| M94-11 | T-03: grupo, confirmação de remoção e texto sobre revogação imediata | PASS | Grupo, remoção, revogação imediata informada e criação simulada; 160058 e registro anterior. |
+| M94-12 | T-04: consulta/exportação/edição fictícias e informação da auditoria | PASS | Consulta, exportação, edição fictícias, aviso auditoria; 160245 e registro anterior. |
+| M94-13 | T-05: alertas baixa/média/alta, prazos e ausência de bloqueio automático | PASS | Níveis, prazos e ausência de bloqueio automático; 160438 e registro anterior; cancelamento específico não integralmente demonstrado. |
+| M94-14 | T-06: somente lista de termos e quotas; nenhuma configuração genérica extra | PASS | Termos e quotas apenas; 184637–184832. |
+| M94-15 | Abrir Auditoria TI (tela auxiliar sem código T-07), perceber que eventos são fictícios e não persistidos | PASS | Auditoria auxiliar, eventos fictícios e não persistidos; 184911. |
 
 ## 2. Acessibilidade/compatibilidade
 
 | ID | Procedimento | Resultado | Evidência |
 |---|---|---|---|
-| A94-01 | Usar somente Tab/Shift+Tab, Enter e espaço em botões, buscando ausência de armadilha | PENDENTE | — |
-| A94-02 | Ativar Pular para o conteúdo; foco vai ao main | PENDENTE | — |
-| A94-03 | Trocar de tela e confirmar foco no título da nova tela | PENDENTE | — |
-| A94-04 | Abrir diálogo; Escape e Cancelar fecham; foco volta ao disparador | PENDENTE | — |
-| A94-05 | Testar zoom 200% e 400%, inspecionar reflow real, sem perda de informação | PENDENTE | — |
-| A94-06 | Mobile 320 e 390 CSS px, Android Chrome e iOS Safari conforme disponibilidade | PENDENTE | — |
-| A94-07 | TI desktop Chrome, Edge e Firefox atuais; sem suposição de cobertura por 1 Chromium | PENDENTE | — |
-| A94-08 | Leitor de tela, nome/estado de campos, feedback, títulos e diálogo | PENDENTE | — |
-| A94-09 | Inspecionar contraste textual e não textual do CSS efetivamente renderizado | PENDENTE | — |
-| A94-10 | Confirmar que página estática não transmite dados externos ou corporativos reais | PENDENTE | — |
+| A94-01 | Usar somente Tab/Shift+Tab, Enter e espaço em botões, buscando ausência de armadilha | PASS no percurso amostral | Tab/Shift+Tab/Enter/espaço/foco em navegação e diálogo; 184951–185138; não certifica todas as telas. |
+| A94-02 | Ativar Pular para o conteúdo; foco vai ao main | PASS | Link de salto e foco main; 185312/185331. |
+| A94-03 | Trocar de tela e confirmar foco no título da nova tela | PASS no percurso amostral | Foco visual no título Entrar após trocar de tela e em Conversas recentes; 185408/185421/191622. Anúncio do Narrador separado em A94-08. |
+| A94-04 | Abrir diálogo; Escape e Cancelar fecham; foco volta ao disparador | PASS | Escape e Cancelar, foco restaurado; 155755/185209/185218. |
+| A94-05 | Testar zoom 200% e 400%, inspecionar reflow real, sem perda de informação | PARCIAL | Zoom nativo 200% e 400% no login: scroll vertical relatado, controles legíveis; 185502/185515/185637/185647 e recortes 185919/185622. Demais telas não integralmente testadas. |
+| A94-06 | Mobile 320 e 390 CSS px, Android Chrome e iOS Safari conforme disponibilidade | FAIL / cobertura parcial | Emulação Chrome 320×780 e 390×780; cortes/deslocamento horizontal nas capturas posteriores e toast sobreposto; 190007/190123/190213/190305/190316/193037/193047. TI desktop estreito fora do uso previsto; Android/iOS físicos não executados. |
+| A94-07 | TI desktop Chrome, Edge e Firefox atuais; sem suposição de cobertura por 1 Chromium | PARCIAL | Chrome e Edge reais em Windows; Edge home/login/monitoramento/conversa/dashboard/modal 190451–190712. Firefox manual não executado; versões exatas não coletadas. |
+| A94-08 | Leitor de tela, nome/estado de campos, feedback, títulos e diálogo | FAIL / cobertura parcial | Narrador Windows leu frases e anunciou botões, mas não anunciou consistentemente os títulos após transição; foco visual H1 e cursor azul do Narrador divergem (191622 e relato). Campos/feedback/diálogo não integralmente verificados. Pronúncia de # e TI não classificada como defeito. |
+| A94-09 | Inspecionar contraste textual e não textual do CSS efetivamente renderizado | PARCIAL | Contraste textual medido no DevTools: botão primário 17,64:1 (191927), texto secundário 7,57:1 (192154), Desativar 6,57:1 (192534). Contraste não textual ainda não medido manualmente. |
+| A94-10 | Confirmar que página estática não transmite dados externos ou corporativos reais | PASS no percurso amostral | Network com apenas index.html, app.css, app.js (42,3 kB), sem novas requisições no envio fictício e dashboard TI; 192704/192826/192844/192853. Console sem erros exibidos (192939). |
 
 ## 3. Critério de registro
 
@@ -65,7 +65,7 @@ Esta revisão das imagens não equivale a percorrer manualmente os fluxos no nav
 
 **Versão da evidência:** as capturas correspondem à versão do protótipo após a harmonização para 10 MiB. Os itens M94-01 a M94-15 e A94-01 a A94-10 continuam pendentes de execução humana por responsável identificado.
 
-## 5. Trilha de execução (em branco)
+## 5. Trilha de execução (modelo original — ver seção 7)
 
 - Data/hora:
 - Testador:
@@ -117,3 +117,26 @@ No viewport 320 × 720, clique no exemplo de scanner indisponível, scroll ao fi
 
 ### Limites e próximos passos
 A inspeção humana completa, wireframes estáticos como instrumento principal, sessões com voluntários autorizadas e registros individualizados continuam pendentes. Não houve usuário FORD, dados reais, login real ou homologação. Vercel apresentava limite diário na última consulta; execução local estática via CI não comprova acesso publicado. Solicitar avaliação SQA da evidência complementar, sem merge ou encerramento da issue.
+
+
+## 7. Inspeção humana interna — 28/11/2026
+
+- **Testador:** Matheus Pondé (@ponde-web), operação manual e capturas próprias, com orientação e registro assistidos por IA. Não é sessão UX com participante recrutado, parecer SQA independente ou homologação.
+- **Baseline:** protótipo v0.1, PR #164, HEAD `e169ef3de96a644df663ea025ce63e1cf0e50cac`, aberto localmente via file:// (index.html, app.css e app.js). SHA de referência do ZIP; hashes locais não aferidos pelo testador. PR integrada por decisão do Tech Lead às 15:48 BRT (merge `a04f12d10c9ad7b5ebc9adf5e328565b2b706fed`); esta inspeção não constitui aprovação SQA do merge.
+- **Ambiente:** Windows desktop (versão exata não coletada), Google Chrome e Microsoft Edge (versões exatas não coletadas), DevTools Chrome emulação 320×780 e 390×780 CSS px; zoom nativo Chrome 200%/400% no login; teclado e Narrador Windows (versão não coletada). Sem Firefox manual, Android/iOS reais ou Safari real.
+- **Evidências:** primeira rodada [73 PNGs](https://github.com/Aluvioz/Polychat/tree/17a967e189df16a94b2f1ae569f9cea0232ae60c/docs/ux/evidencias/2026-11-28) e [registro M94-01–13](https://github.com/Aluvioz/Polychat/pull/164#issuecomment-7242011396). Segunda rodada: [49 PNGs adicionais (47 originais e 2 recortes)](https://github.com/Aluvioz/Polychat/tree/4a79017f38d94c8083ac2acdb38752232c5ce8b7/docs/ux/evidencias/2026-11-28). Identificadores HHMMSS são sufixos dos nomes originais `image(20261128-HHMMSS).png`; dois recortes de zoom removem a área com perfil pessoal, preservando a indicação de zoom e conteúdo visível. Capturas redundantes ou com dados externos desnecessários omitidas. 
+- **Resultado:** 25 itens abordados; estados PASS limitados ao escopo observado, PARCIAL e FAIL explícitos. Na seção 4 e 6, referências a PENDENTE são históricas e anteriores a esta execução. Versões e cobertura não coletadas não foram inventadas. Ações sempre fictícias.
+
+### Achados priorizados (severidade proposta, a validar pelo SQA)
+
+| ID | Severidade | Reprodução / esperado | Observado e evidência | Encaminhamento |
+|---|---|---|---|---|
+| IH94-01 | Média | Mobile Chrome 320×780, abrir conversa e simular falha/retry; feedback não deve obstruir controles | Toast sobreposto a ações/compositor em 190213/190305/190316/190331 | Ajustar posicionamento/fluxo do feedback e verificar teclado e tela estreita. |
+| IH94-02 | Média | Simular falha e Tentar novamente; estado do mesmo item deve ficar inequívoco | Bolha falha e nova bolha com mesma mensagem em 190305/190316; também observado em testes assistidos | Definir estado único ou distinguir explicitamente tentativa; retestar. |
+| IH94-03 | Média | Narrador ligado, Enter na transição login → aviso → recentes; novo contexto deve ser anunciado | Testador relata que título novo não foi anunciado consistentemente; caixa azul em rodapé e foco visual no título em 191622 | Investigar foco DOM/percurso do leitor de tela, testar novamente com Narrador. Não atribuir causa sem diagnóstico. |
+| IH94-04 | Média | Chrome 320×780 nos fluxos mobile; conteúdo deve caber sem corte horizontal | Capturas posteriores 192704/192826 mostram borda direita cortada; 193037/193047 mostram deslocamento horizontal na TI; configuração de zoom/viewport efetivo não aferida | Medir scrollWidth/clientWidth, revisar reflow e retestar 320/390; não generalizar a todos os ambientes. |
+| IH94-05 | Baixa | TI em viewport de 320px (fora do uso desktop previsto); rótulos legíveis | Botões Desativar/Simular reset quebram em fragmentos, 192534; tela desktop normal 192517 | Tratamento defensivo para janela estreita/zoom e confirmação de escopo. |
+| IH94-06 | Baixa | Alertas TI: affordances separadas | Botões Revisar contexto e Simular encerramento próximos, registro parcial anterior | Revisar espaçamento e retestar. |
+
+### Encaminhamento
+Solicitar reavaliação independente do SQA dos registros e severidades; preparar correções no protótipo em PR própria (não nesta atualização documental), seguidas de regressão e reteste dirigido. Evidência automatizada prévia: [workflow 46036069268](https://github.com/Aluvioz/Polychat/actions/runs/46036069268) e [complemento técnico](https://github.com/Aluvioz/Polychat/pull/164#issuecomment-7242158392); não comprova regressão após correções ainda inexistentes. A [revisão SQA da issue #94](https://github.com/Aluvioz/Polychat/issues/94#issuecomment-7244209478) aponta achados/severidade, atualização e aprovação do protótipo, revisão por PR e regressão. Não fechar #94: autorização institucional, sessões representativas e resultados próprios, correções e aprovação independente continuam pendentes. Sem dados FORD, operações reais ou alteração de runtime.
