@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   }
 
   const session = authorization.session;
-  const response = NextResponse.json({ user: session.user }, {
+  const response = NextResponse.json({ user: session.user, accessToken: session.accessToken }, {
     headers: { "Cache-Control": "no-store" },
   });
   if (session.refreshed) {

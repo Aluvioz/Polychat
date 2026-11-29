@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import RealtimeConversationSync from "@/components/RealtimeConversationSync";
 
 type SessionUser = { id: string; username: string; role: "user" | "ti" };
 type Message = {
@@ -33,6 +34,7 @@ export default function ConversationHistoryPage() {
   const conversationId = params.conversationId;
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [accessToken, setAccessToken] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [readReceipts, setReadReceipts] = useState<Record<string, string[]>>({});
   const [cursor, setCursor] = useState<Cursor | null>(null);
@@ -44,6 +46,20 @@ export default function ConversationHistoryPage() {
   const [pendingMessage, setPendingMessage] = useState<PendingMessage | null>(null);
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
+
+  const handleRealtimeMessage = useCallback((message: Message) => {
+    setMessages((current) => {
+      const index = current.findIndex((item) => item.id === message.id);
+      if (index >= 0) {
+        const updated = [...current];
+        updated[index] = message;
+        return updated;
+      }
+      return [...current, message].sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+      );
+    });
+  }, []);
 
   const markRead = useCallback(async (items: Message[], readerProfileId: string) => {
     const messageIds = items
@@ -102,6 +118,7 @@ export default function ConversationHistoryPage() {
         return;
       }
       setUser(sessionData.user);
+      setAccessToken(typeof sessionData.accessToken === "string" ? sessionData.accessToken : "");
 
       const response = await fetch(
         `/api/conversations/${conversationId}/messages?limit=50`,
@@ -243,6 +260,13 @@ export default function ConversationHistoryPage() {
       </header>
 
       <section className="conversations-content history-content" aria-labelledby="history-title">
+        {!loading && user && accessToken ? (
+          <RealtimeConversationSync
+            conversationId={conversationId}
+            accessToken={accessToken}
+            onMessage={handleRealtimeMessage}
+          />
+        ) : null}
         <div className="conversations-heading">
           <div>
             <p className="conversations-eyebrow">MENSAGERIA</p>
