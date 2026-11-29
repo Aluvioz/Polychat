@@ -16,28 +16,36 @@
 - A interface exibe preview, horário da última atividade, contador e estado vazio.
 - A abertura do histórico registra recibos para mensagens recebidas na página carregada.
 
-## Limites
+## Limites funcionais e de validação
 
 - O contador e a lista são atualizados por nova consulta; atualização automática em tempo real entre sessões depende da ADR-007, que permanece Proposed.
-- A implementação não cria nova tabela/coluna nem altera RLS.
+- O fluxo de recibos descrito nesta issue reutiliza o schema e as policies existentes; não cria tabela/coluna nem altera RLS para implementar a visualização dos horários.
+- A PR #205 também contém alterações de outros fluxos/issues no diff (incluindo migration/índice/publicação Realtime para idempotência de mensagens e arquivos de provisionamento/reset de senha). Essas alterações não devem ser apresentadas como parte do requisito de visualização de recibos. O escopo efetivo do diff precisa ser formalmente alinhado na PR — por separação das alterações ou justificativa/rastreabilidade explícita — antes da aprovação SQA.
 - Os horários são apresentados sem nomes de leitores, pois o requisito RF-019 pede o horário da leitura e não define uma regra de identificação/ordenação de leitores em grupos.
-- A Issue #111 não deve ser declarada concluída até a integração e validação dos fluxos de mensagens e a sincronização dependente do Realtime aprovado.
+- A Issue #111 não deve ser declarada concluída até a integração e validação dos fluxos descritos abaixo, além das aprovações formais.
 
-## Revisão complementar e resultado real do CI — 2026-11-29
+## Revisão SQA — atualização documental em 2026-11-29
 
-### Revisão estática da PR #205
+### HEAD e CI atuais
 
-A revisão do HEAD `97a75154a748059813b7ec0f008ba5af5d74983d` confirmou:
+- PR: [#205](https://github.com/Aluvioz/Polychat/pull/205).
+- Branch: `feat/issue-111-read-receipt-timestamps`.
+- HEAD analisado: `0bcfd0c91caee7cf1b45d72877fcec426b50abe0`.
+- [CI #782](https://github.com/Aluvioz/Polychat/actions/runs/46289282153): concluído com sucesso.
+- [CI #713](https://github.com/Aluvioz/Polychat/actions/runs/46289282161): concluído com sucesso.
+- Os workflows aprovados cobrem os checks automatizados executados pelo pipeline; não comprovam por si só RLS real, integração entre duas contas ou renderização visual dos horários.
 
-- O endpoint GET exige sessão válida e perfil `user`; a identidade usada na consulta vem da sessão validada no servidor.
-- A consulta usa o JWT do chamador, limita os registros à conversa, ao remetente autenticado e aos IDs solicitados, e permanece sujeita às policies RLS existentes.
-- A resposta expõe somente `messageId` e `readAt`; o UUID interno do leitor não é enviado à interface.
-- Falha na consulta dos recibos não impede o carregamento do histórico persistido.
-- Não foram identificadas alterações de schema, policies ou uso de `service_role` no fluxo de recibos revisado.
+### Preview e autenticação
 
-### Cobertura automatizada identificada
+- Deployment Preview do HEAD atual: [Polyford — Preview](https://polyford-6kbib615t-polychat1.vercel.app).
+- Estado consultado no Vercel: `READY`.
+- Deployment ID: `dpl_7TzdMEtwyu1ay8wpN7WVahH9QT4s`.
+- O responsável pelo teste confirmou manualmente que o login passou a funcionar após a configuração do Preview para utilizar o projeto Supabase principal do Polyford.
+- Essa confirmação valida somente o acesso/login no Preview. Não comprova os cenários de mensagens, recibos, persistência, RLS, logout ou reconexão listados a seguir.
 
-Em `tests/conversation-messages-service.test.mjs`, os testes cobrem:
+### Cobertura automatizada e seus limites
+
+Em `tests/conversation-messages-service.test.mjs`, os testes de serviço cobrem:
 
 - Consulta de horários de leitura para mensagens enviadas pelo usuário autenticado, com JWT e filtros de conversa/remetente/IDs.
 - Deduplicação de IDs repetidos na solicitação.
@@ -45,25 +53,32 @@ Em `tests/conversation-messages-service.test.mjs`, os testes cobrem:
 - Rejeição de timestamp inválido.
 - Registro de leitura apenas para mensagens não próprias e não excluídas, usando o JWT do usuário.
 
-Limites da cobertura atual:
+Limites conhecidos:
 
-- Não foram identificados testes automatizados específicos do handler HTTP GET/POST para autenticação, validação de parâmetros e mapeamento de respostas.
-- Não foram identificados testes de componente/interface que comprovem a renderização dos horários de leitura.
-- Os testes com `fetchImpl` simulado não comprovam o comportamento efetivo das policies RLS, nem substituem o teste integrado com duas contas no Polyford.
-- A consulta de recibos ocorre ao carregar o histórico; atualização automática entre sessões continua dependente do Realtime previsto na ADR-007.
+- Os testes usam `fetchImpl` simulado; portanto, não comprovam o comportamento efetivo das policies RLS no Supabase.
+- Não foram identificados testes automatizados específicos dos handlers HTTP GET/POST para autenticação, validação de parâmetros e mapeamento de respostas.
+- Não foram identificados testes automatizados de componente/interface que comprovem a renderização dos horários de leitura.
+- A cobertura simulada não substitui a validação integrada no Preview com duas contas reais.
 
-### CI — resultado observado no GitHub
+### Validação integrada — estado registrado
 
-No HEAD acima, em 2026-11-29, foram observadas duas execuções concluídas com sucesso:
+| Cenário | Estado |
+|---|---|
+| Login no Preview | Confirmado pelo responsável pelo teste |
+| Envio e recebimento de mensagens entre duas contas | Pendente de registro |
+| Segunda conta lê a mensagem e o remetente vê o horário persistido | Pendente de registro |
+| Horário permanece após refresh e reabertura do histórico | Pendente de registro |
+| Isolamento de conversa sem autorização | Pendente de validação integrada de RLS |
+| Logout e expiração de sessão | Pendente de registro |
+| Reconexão e recuperação do histórico | Pendente de registro |
 
-- [CI — execução #701](https://github.com/Aluvioz/Polychat/actions/runs/46199772815): job `Lint, typecheck and build` aprovado. Passaram instalação de dependências, testes automatizados, ESLint, verificação TypeScript, build Next.js e smoke test da aplicação compilada.
-- [CI — execução #770](https://github.com/Aluvioz/Polychat/actions/runs/46199772827): job `build` concluído com sucesso.
+Não há evidência registrada nesta documentação para marcar os cenários pendentes como concluídos. Não se solicita evidência visual adicional; registrar o resultado objetivo de cada cenário é suficiente.
 
-Esses resultados atestam os checks automatizados executados nesses workflows e nesse commit; não atestam validação integrada no Polyford.
+### Pendências para nova revisão SQA
 
-### Pendências preservadas
+1. Alinhar o escopo do diff da PR #205 com o objetivo declarado, separando alterações de outras issues ou documentando formalmente sua necessidade e rastreabilidade.
+2. Executar e registrar os cenários integrados da tabela acima, incluindo a verificação de autorização/RLS real.
+3. Manter explícitos os limites dos testes simulados; não apresentá-los como prova de RLS ou de renderização.
+4. Solicitar nova revisão SQA e Tech Lead após tratar os pontos anteriores.
 
-- Preview correspondente ao commit ainda indisponível; não usar deployment antigo/falho como evidência.
-- Aguardar Preview válido para validar o fluxo integrado no Polyford, incluindo RLS real, persistência e comportamento entre duas contas.
-- Obter as revisões formais do SQA e do Tech Lead.
-- Manter a PR #205 em Draft e a Issue #111 aberta até que as validações e aprovações pendentes sejam concluídas.
+Até a resolução dessas pendências e das aprovações formais, manter a PR #205 em Draft e a Issue #111 aberta. Esta atualização documental não representa aprovação SQA, autorização para merge ou autorização para deploy em produção.
