@@ -164,3 +164,43 @@ As entregas devem permanecer rastreadas nas issues de implementação, sem reabr
 Essas entregas comprovam apenas partes da implementação. Não convertem a ADR-008 de Proposed em Accepted; a aprovação do provedor e do modelo de utilização na Q-025 permanece concluída e não é reaberta. Download, scanner, quotas, retenção e evidências ponta a ponta continuam nos critérios de implementação e homologação do produto.
 
 Os limites de arquivo, quantidade por mensagem, quotas individuais e total, ausência de quota por conversa, comportamento fail-closed, formatos, retenção, scanner interno e responsabilidades do TI são requisitos consolidados; não devem ser reabertos como pendências de produto nesta ADR.
+
+
+## Parecer técnico do Tech Lead — revogação de downloads após remoção de membership
+
+**Registro:** 29/11/2026  
+**Responsável pelo parecer:** `luizme7` (Tech Lead)  
+**Referência:** [Manifestação formal na PR #207](https://github.com/Aluvioz/Polychat/pull/207#issuecomment-7260522243)  
+**Status desta ADR:** permanece **Proposed**.
+
+O Tech Lead aprovou tecnicamente a abordagem abaixo para orientar a implementação do requisito RF-006 / CA-006.6. Esta manifestação é uma aprovação da solução técnica, não uma comprovação de implementação, teste ou homologação, e não substitui a decisão institucional de TI/FORD exigida pela seção 8 de `docs/10-governanca-desenvolvimento.md`.
+
+### Mecanismo aprovado tecnicamente
+
+1. O bucket Supabase Storage permanece privado, sem políticas de leitura direta para usuários comuns e sem URLs públicas.
+2. O download ocorre por endpoint server-side da aplicação (proxy/stream); não entregar ao navegador URL assinada direta do Storage que funcione como credencial bearer.
+3. Cada requisição autentica a sessão e consulta novamente a autorização/membership vigente no banco, considerando a conversa, o anexo, o período de membership e o estado ativo da conta.
+4. Somente após autorização atual confirmada o servidor busca o objeto com credencial privilegiada mantida exclusivamente no servidor e transmite os bytes ao cliente.
+5. As respostas utilizam `Cache-Control: private, no-store`; o identificador do anexo não constitui autorização e não deve haver redirecionamento para URL assinada.
+6. Falha, timeout ou indisponibilidade na consulta de autorização resulta em negação de acesso (fail-closed).
+7. A remoção de membership deve ser efetivada no banco antes da confirmação da operação administrativa. Toda nova requisição de download após essa confirmação deve ser negada.
+
+### Critério de revogação e limite da garantia
+
+Um endereço previamente compartilhado pode continuar existindo como endereço do endpoint, mas não concede acesso por si só. Cada nova solicitação exige sessão válida e revalidação da autorização. Após a remoção confirmada, a reutilização do mesmo endereço deve retornar 403/404 e não entregar bytes.
+
+A garantia não significa recolher bytes já entregues nem interromper retroativamente uma transferência autorizada e iniciada antes da remoção. O critério verificável é negar toda nova solicitação recebida após a efetivação da remoção.
+
+### Evidências obrigatórias para aceite da implementação
+
+- Teste de integração: integrante ativo baixa anexo; TI remove membership; o mesmo endereço é reutilizado e o download é negado.
+- Teste de reinclusão: nova membership não restaura acesso ao histórico de período anterior.
+- Testes para conta inativa, conversa individual, sessão ausente, TI em investigação e falha/timeout do banco.
+- Verificação de que respostas não expõem URL assinada, caminho interno ou credencial do Storage e não são armazenadas em cache intermediário.
+- Revisão SQA e validação integrada no ambiente apropriado.
+
+### Aprovações ainda necessárias e estado de implementação
+
+Este parecer do Tech Lead é favorável à direção técnica e encaminha a ADR para decisão formal das responsabilidades TI/FORD. Até que essa manifestação institucional seja registrada, o status permanece **Proposed**; este registro não declara a ADR **Accepted**.
+
+O endpoint de download, a revogação efetiva e as evidências acima permanecem pendentes de implementação e validação na Issue #116. A Issue #113 permanece aberta até que o critério de revogação esteja implementado, testado e aceito. A aprovação técnica não altera esses estados nem autoriza declarar RF-006 / CA-006.6 concluído.
