@@ -85,6 +85,17 @@ export default function RealtimeConversationSync({
       }
     };
 
+    const recoverHistory = async () => {
+      const response = await fetch(
+        `/api/conversations/${encodeURIComponent(conversationId)}/messages?limit=50`,
+        { cache: "no-store" },
+      ).catch(() => null);
+      if (!response || disposed || !response.ok) return;
+      const data = await response.json().catch(() => null);
+      if (!Array.isArray(data?.messages)) return;
+      for (const message of data.messages as Message[]) onMessage(message);
+    };
+
     const validateAccess = async () => {
       if (checkingAccess || disposed) return;
       checkingAccess = true;
@@ -118,6 +129,7 @@ export default function RealtimeConversationSync({
             // The persisted history is authoritative; reconcile after every successful
             // (re)subscription so events missed while offline are recovered.
             void validateAccess();
+            void recoverHistory();
             window.dispatchEvent(new CustomEvent("polychat:realtime-ready"));
           }
         });
