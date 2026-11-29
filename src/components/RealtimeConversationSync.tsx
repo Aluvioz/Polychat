@@ -106,6 +106,13 @@ export default function RealtimeConversationSync({
       }
     };
 
+    const handleMessageChange = (payload: {
+      new: Record<string, unknown>;
+    }) => {
+      const message = toMessage(payload.new as unknown as RealtimeMessage);
+      if (message) onMessage(message);
+    };
+
     void supabase.realtime.setAuth(accessToken).then(() => {
       if (disposed) return;
       channel = supabase
@@ -113,16 +120,22 @@ export default function RealtimeConversationSync({
         .on(
           "postgres_changes",
           {
-            event: "*",
+            event: "INSERT",
             schema: "public",
             table: "messages",
             filter: `conversation_id=eq.${conversationId}`,
           },
-          (payload) => {
-            const row = (payload.new ?? payload.old) as RealtimeMessage;
-            const message = toMessage(row);
-            if (message) onMessage(message);
+          handleMessageChange,
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${conversationId}`,
           },
+          handleMessageChange,
         )
         .subscribe((status) => {
           if (status === "SUBSCRIBED") {
