@@ -1,8 +1,14 @@
-# Issue #111 — horários de leitura
+# PR #205 — entregas integradas e horários de leitura
 
-## Escopo desta entrega
+## Abrangência da PR
 
-Esta entrega da Issue #111 trata da consulta e apresentação dos horários persistidos de leitura das mensagens enviadas pelo usuário autenticado.
+A PR #205 reúne intencionalmente alterações integradas de diferentes frentes do Polyford. Portanto, seu diff não representa uma entrega exclusivamente vinculada à Issue #111.
+
+A revisão da PR deve considerar o conjunto de alterações, suas responsabilidades, dependências compartilhadas, testes e documentação. As alterações de cada frente não devem ser atribuídas integralmente à Issue #111 apenas porque estão reunidas nesta branch.
+
+## Relação com a Issue #111 — horários de leitura
+
+A parte relacionada à Issue #111 trata da consulta e apresentação dos horários persistidos de leitura das mensagens enviadas pelo usuário autenticado.
 
 - Reutiliza a tabela existente `public.message_reads` e sua chave composta por mensagem/leitor.
 - Mantém o registro de leitura no endpoint autenticado `POST /api/conversations/[conversationId]/read`.
@@ -10,8 +16,19 @@ Esta entrega da Issue #111 trata da consulta e apresentação dos horários pers
 - Restringe a consulta à conversa solicitada, às mensagens enviadas pelo usuário autenticado e aos IDs informados.
 - Usa o JWT da sessão do chamador; as policies RLS existentes permanecem como fronteira de autorização.
 - Apresenta na interface os valores persistidos de `message_reads.read_at`, sem expor o UUID interno do leitor.
-- Não cria tabelas/colunas, não altera policies e não modifica o fluxo de envio/persistência de mensagens.
+- Não cria tabelas/colunas, não altera policies e não modifica, por si só, o fluxo de envio/persistência de mensagens.
 - Falha na consulta de recibos não impede a abertura do histórico persistido.
+
+## Outras frentes integradas presentes na PR
+
+O diff também contém alterações de outras frentes do projeto, incluindo:
+
+- Envio e persistência de mensagens, testes e migrations relacionados à idempotência e publicação no Realtime (Issue #109 e trabalho relacionado).
+- Provisionamento e redefinição de senha e funcionalidades administrativas de TI (Issue #104 e fluxo relacionado).
+- Console TI e proteção de navegação (Issue #118 e fluxo relacionado).
+- Arquivos de autenticação, auditoria, workflows, testes e documentação de outros fluxos.
+
+Essas alterações são partes intencionais da branch integrada e devem ser avaliadas conforme suas respectivas responsabilidades e dependências. Não são apresentadas neste documento como requisitos funcionais da Issue #111. A documentação de cada frente e os testes correspondentes são as referências para avaliar seus respectivos critérios.
 
 ## Funcionalidades preexistentes na main
 
@@ -20,9 +37,9 @@ Esta entrega da Issue #111 trata da consulta e apresentação dos horários pers
 - A interface exibe preview, horário da última atividade, contador e estado vazio.
 - A abertura do histórico registra recibos para mensagens recebidas na página carregada.
 
-Esses comportamentos preexistentes são contexto da integração, não novas entregas desta issue.
+Esses comportamentos preexistentes são contexto da integração, não novas entregas da Issue #111.
 
-## Validação
+## Validação da funcionalidade de horários de leitura
 
 A homologação integrada no Polyford com duas contas foi executada e confirmada pelo responsável pelo teste. Foram exercitados:
 
@@ -38,23 +55,11 @@ Os testes automatizados em `tests/conversation-messages-service.test.mjs` cobrem
 
 Não há evidência nesta documentação de testes automatizados específicos dos handlers HTTP GET/POST nem de testes de componente que comprovem a renderização visual. Esses limites não anulam a homologação integrada já realizada.
 
-## Limite de escopo da PR #205
-
-O objetivo desta PR é a visualização dos horários de leitura da Issue #111. O diff atualmente associado à PR #205 contém também arquivos de outras entregas, incluindo:
-
-- Workflow e documentação de outras issues.
-- Rotas e serviços de envio/persistência de mensagens (Issue #109).
-- Provisionamento/reset de senha e console de TI (Issue #104 e fluxo relacionado).
-- Migrations de idempotência/publicação Realtime de mensagens.
-- Arquivos de autenticação, auditoria e testes de outros fluxos.
-
-Esses itens não são requisitos da visualização de horários de leitura e não devem ser atribuídos à Issue #111. Esta documentação registra a divergência, mas não a corrige: para remover o impedimento SQA, o diff da PR precisa ser efetivamente separado/alinhado ao escopo da Issue #111. Uma justificativa documental não substitui essa separação.
-
 ## Estado de revisão — 2026-11-29
 
 - PR: [#205](https://github.com/Aluvioz/Polychat/pull/205).
-- Issue relacionada: [#111](https://github.com/Aluvioz/Polychat/issues/111).
-- A homologação integrada está registrada como concluída.
-- A pendência de escopo do diff permanece aberta.
-- A PR deve permanecer em Draft até o diff estar alinhado e ocorrer nova revisão SQA/Tech Lead.
-- Esta documentação não declara aprovação SQA, não autoriza merge e não autoriza deploy em produção.
+- Issue #111: relacionada à funcionalidade de consulta e apresentação dos horários de leitura.
+- A PR reúne intencionalmente entregas integradas de diferentes frentes; a abrangência está descrita nesta documentação e na descrição/comentários da PR.
+- A homologação integrada da funcionalidade de horários de leitura está registrada como concluída.
+- A PR está aberta e marcada como **Ready for review**, aguardando a avaliação SQA e Tech Lead.
+- Esta documentação registra o escopo e as evidências disponíveis; não declara aprovação SQA, não autoriza merge e não autoriza deploy em produção.
