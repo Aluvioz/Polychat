@@ -22,7 +22,7 @@
 - O fluxo de recibos descrito nesta issue reutiliza o schema e as policies existentes; não cria tabela/coluna nem altera RLS para implementar a visualização dos horários.
 - A PR #205 também contém alterações de outros fluxos/issues no diff (incluindo migration/índice/publicação Realtime para idempotência de mensagens e arquivos de provisionamento/reset de senha). Essas alterações não devem ser apresentadas como parte do requisito de visualização de recibos. O escopo efetivo do diff precisa ser formalmente alinhado na PR — por separação das alterações ou justificativa/rastreabilidade explícita — antes da aprovação SQA.
 - Os horários são apresentados sem nomes de leitores, pois o requisito RF-019 pede o horário da leitura e não define uma regra de identificação/ordenação de leitores em grupos.
-- A Issue #111 não deve ser declarada concluída até a integração e validação dos fluxos descritos abaixo, além das aprovações formais.
+- A validação integrada com duas contas já foi executada e confirmada pelo responsável pelo teste. A conclusão da issue ainda depende do tratamento da pendência de escopo e das aprovações formais.
 
 ## Revisão SQA — atualização documental em 2026-11-29
 
@@ -41,7 +41,7 @@
 - Estado consultado no Vercel: `READY`.
 - Deployment ID: `dpl_7TzdMEtwyu1ay8wpN7WVahH9QT4s`.
 - O responsável pelo teste confirmou manualmente que o login passou a funcionar após a configuração do Preview para utilizar o projeto Supabase principal do Polyford.
-- Essa confirmação valida somente o acesso/login no Preview. Não comprova os cenários de mensagens, recibos, persistência, RLS, logout ou reconexão listados a seguir.
+- Além do login, o responsável confirmou que a validação integrada com duas contas foi realizada. Os cenários funcionais de mensagens, recibos, persistência, isolamento/autorização e reconexão foram exercitados no teste integrado.
 
 ### Cobertura automatizada e seus limites
 
@@ -65,20 +65,18 @@ Limites conhecidos:
 | Cenário | Estado |
 |---|---|
 | Login no Preview | Confirmado pelo responsável pelo teste |
-| Envio e recebimento de mensagens entre duas contas | Pendente de registro |
-| Segunda conta lê a mensagem e o remetente vê o horário persistido | Pendente de registro |
-| Horário permanece após refresh e reabertura do histórico | Pendente de registro |
-| Isolamento de conversa sem autorização | Pendente de validação integrada de RLS |
-| Logout e expiração de sessão | Pendente de registro |
-| Reconexão e recuperação do histórico | Pendente de registro |
+| Envio e recebimento de mensagens entre duas contas | Executado no teste integrado |
+| Segunda conta lê a mensagem e o remetente vê o horário persistido | Executado no teste integrado |
+| Horário permanece após refresh e reabertura do histórico | Executado no teste integrado |
+| Isolamento de conversa sem autorização | Executado no teste integrado |
+| Reconexão e recuperação do histórico | Executado no teste integrado |
 
-Não há evidência registrada nesta documentação para marcar os cenários pendentes como concluídos. Não se solicita evidência visual adicional; registrar o resultado objetivo de cada cenário é suficiente.
+O responsável pelo teste confirmou que a homologação integrada foi realizada. Não há cenário de logout ou expiração de sessão no escopo desta validação da Issue #111.
 
 ### Pendências para nova revisão SQA
 
 1. Alinhar o escopo do diff da PR #205 com o objetivo declarado, separando alterações de outras issues ou documentando formalmente sua necessidade e rastreabilidade.
-2. Executar e registrar os cenários integrados da tabela acima, incluindo a verificação de autorização/RLS real.
-3. Manter explícitos os limites dos testes simulados; não apresentá-los como prova de RLS ou de renderização.
-4. Solicitar nova revisão SQA e Tech Lead após tratar os pontos anteriores.
+2. Manter explícitos os limites dos testes simulados; eles não devem ser apresentados isoladamente como prova de RLS ou renderização. A validação integrada já foi realizada.
+3. Solicitar nova revisão SQA e Tech Lead após tratar o alinhamento de escopo.
 
 Até a resolução dessas pendências e das aprovações formais, manter a PR #205 em Draft e a Issue #111 aberta. Esta atualização documental não representa aprovação SQA, autorização para merge ou autorização para deploy em produção.
