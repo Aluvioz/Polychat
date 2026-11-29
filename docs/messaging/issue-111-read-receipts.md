@@ -71,7 +71,7 @@ Limites conhecidos:
 | Isolamento de conversa sem autorização | Executado no teste integrado |
 | Reconexão e recuperação do histórico | Executado no teste integrado |
 
-O responsável pelo teste confirmou que a homologação integrada foi realizada. Não há cenário de logout ou expiração de sessão no escopo desta validação da Issue #111.
+O responsável pelo teste confirmou que a homologação integrada foi realizada. Os cenários registrados estão restritos ao escopo funcional da Issue #111.
 
 ### Pendências para nova revisão SQA
 
