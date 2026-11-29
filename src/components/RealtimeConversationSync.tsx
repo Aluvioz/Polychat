@@ -138,12 +138,28 @@ export default function RealtimeConversationSync({
     });
 
     const heartbeat = window.setInterval(() => void validateAccess(), 5000);
+    const refreshSession = async () => {
+      const response = await fetch("/api/auth/session", { cache: "no-store" }).catch(() => null);
+      if (disposed || !response) return;
+      if (response.status === 401) {
+        disposed = true;
+        if (channel) void supabase.removeChannel(channel);
+        router.replace("/login");
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      if (response.ok && typeof data?.accessToken === "string") {
+        await supabase.realtime.setAuth(data.accessToken).catch(() => null);
+      }
+    };
+    const tokenRefresh = window.setInterval(() => void refreshSession(), 60000);
     const onOnline = () => void validateAccess();
     window.addEventListener("online", onOnline);
 
     return () => {
       disposed = true;
       window.clearInterval(heartbeat);
+      window.clearInterval(tokenRefresh);
       window.removeEventListener("online", onOnline);
       if (channel) void supabase.removeChannel(channel);
       void supabase.removeAllChannels();
