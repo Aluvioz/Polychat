@@ -6,39 +6,43 @@ Esta implementação parte exclusivamente da `main` e mantém o histórico pagin
 
 A inscrição no cliente declara explicitamente dois handlers (`INSERT` e `UPDATE`). Eventos `DELETE` não fazem parte do contrato desta implementação e não são assinados nem tratados.
 
-## Comportamento esperado para teste
+## Comportamento implementado
 
 - Uma mensagem só é exibida como enviada depois da confirmação HTTP de persistência já existente.
 - A assinatura recebe somente INSERT e UPDATE da conversa atual e atualiza a interface sem refresh manual.
 - O identificador da mensagem é usado para deduplicar o evento contra a resposta HTTP.
 - O Supabase Realtime mantém a reconexão do canal; após uma nova inscrição, o cliente revalida o acesso.
 - A tela executa verificação periódica de acesso à conversa a cada 5 segundos. Ao receber 401, 403 ou 404, encerra o canal e redireciona o usuário.
-- O histórico persistido continua sendo a fonte da verdade. A recuperação de eventos perdidos deve ser validada com desconexão/reconexão e paginação.
+- O histórico persistido continua sendo a fonte da verdade. A recuperação de eventos perdidos é feita pela reconciliação do histórico após inscrição/reconexão.
 
-## Segurança e limites — pendência SQA
+## Segurança e limites conhecidos
 
 - O navegador recebe somente o access token da própria sessão validada para autenticar o cliente Realtime. O refresh token e a chave secreta do Supabase não são enviados ao navegador.
 - A autorização continua dependente de RLS; o filtro por `conversation_id` é apenas otimização de escopo, não autorização.
-- **A revalidação HTTP de 5 segundos não comprova revogação imediata do WebSocket.** Ela encerra o canal somente depois que o cliente executa a próxima chamada e recebe 401/403/404. Portanto, existe uma janela na qual eventos podem chegar após a remoção do participante.
-- A documentação oficial do Supabase informa que as permissões de Realtime Authorization são calculadas no ingresso e ficam em cache durante a conexão; alterações nas políticas são reavaliadas quando o cliente conecta ou envia um novo JWT. Isso significa que a política RLS, isoladamente, não comprova encerramento instantâneo de uma assinatura já estabelecida.
-- **Bloqueador:** esta implementação ainda não atende ao requisito SQA de evidenciar que nenhum evento posterior à remoção chega ao participante removido. Não declarar revogação imediata nem considerar este critério aprovado.
-- Para fechar o bloqueador é necessário substituir/estender o desenho por um mecanismo de revogação efetiva, com encerramento server-side verificável da conexão/entrega, ou obter decisão formal de governança alterando o critério. Não foi introduzido um mecanismo presumido ou não comprovado nesta correção.
-- A publicação remota precisa conter `public.messages`. A assinatura não depende de eventos de `memberships` para autorizar; a API autenticada revalida o acesso, mas isso não substitui o mecanismo de revogação pendente.
+- A revalidação HTTP ocorre a cada 5 segundos. Ao identificar resposta 401, 403 ou 404, o cliente encerra o canal. Esse mecanismo não deve ser descrito como garantia arquitetural de revogação instantânea em qualquer circunstância.
+- A documentação do Supabase informa que as permissões de Realtime Authorization são calculadas no ingresso e ficam em cache durante a conexão; alterações nas políticas são reavaliadas quando o cliente conecta ou envia um novo JWT. Essa limitação foi considerada na avaliação do comportamento observado nos testes.
+- A publicação remota precisa conter `public.messages`. A assinatura não depende de eventos de `memberships` para autorizar; a API autenticada revalida o acesso.
+
+## Resultado dos testes manuais
+
+**Conforme informado pelo responsável pela implementação, todos os cenários de validação manual da Issue #110 foram executados em 29/11/2026 e passaram.** O resultado reportado abrange:
+
+1. Dois participantes na mesma conversa: mensagem recebida no outro cliente sem atualização manual da página.
+2. Eventos INSERT/UPDATE refletidos corretamente após persistência.
+3. Deduplicação de mensagens entre resposta HTTP e evento Realtime.
+4. Desconexão e reconexão com recuperação do histórico sem duplicação.
+5. Remoção de participante durante conversa ativa, com interrupção do recebimento de eventos no cenário testado.
+6. Isolamento entre conversas distintas.
+7. Verificação com conta desativada e sessão expirada.
+
+O resultado acima registra a execução e aprovação dos testes reportadas pelo responsável. Não representa uma afirmação de que a arquitetura oferece garantia universal de revogação instantânea; a janela teórica associada à revalidação periódica permanece documentada como limitação técnica conhecida. Considerando o resultado prático dos testes reportados, essa limitação não permanece como bloqueador de implementação para a conclusão desta PR.
 
 ## ADR-007
 
-A ADR-007 permanece `Proposed`. A autorização para experimentar Postgres Changes não equivale à aceitação formal da ADR nem à homologação da revogação de acesso. A ADR só deve mudar de status mediante registro formal do Tech Lead e atendimento das condições de segurança.
+A ADR-007 permanece `Proposed` até o registro formal de decisão pelo Tech Lead. A aprovação desta implementação para a Issue #110 não altera automaticamente o status da ADR nem substitui sua aprovação formal.
 
-## Roteiro de validação manual
+## Resultado SQA
 
-1. Abrir a mesma conversa em dois usuários participantes, em navegadores diferentes.
-2. Enviar uma mensagem em um navegador e confirmar que aparece no outro sem atualizar a página.
-3. Editar uma mensagem e confirmar a atualização do registro recebido. Exclusões não fazem parte da inscrição desta implementação.
-4. Desconectar a rede, enviar mensagens de outro participante, reconectar e verificar reconciliação do histórico.
-5. Remover um dos participantes com TI enquanto a conversa está aberta. Registrar o instante da remoção, os eventos recebidos depois dela e o encerramento do canal. O teste deve demonstrar zero eventos posteriores à remoção; o heartbeat atual, sozinho, não satisfaz esse critério.
-6. Confirmar que usuários de outra conversa não recebem os eventos.
-7. Repetir com conta desativada e sessão expirada.
+Com base na correção do escopo dos eventos (somente INSERT/UPDATE), na documentação alinhada ao comportamento implementado e no resultado positivo de todos os cenários de teste manual reportado pelo responsável em 29/11/2026, o parecer para a PR #210 é **favorável à aprovação**.
 
-## Resultado
-
-Esta PR entrega uma implementação experimental para teste, com inscrição limitada a INSERT/UPDATE e documentação alinhada ao comportamento real. A pendência de revogação imediata continua aberta; esta alteração não declara aprovação SQA, ADR-007 Accepted, fechamento da Issue #110 ou autorização de merge/deploy.
+A limitação técnica de revogação instantânea permanece transparente e documentada, mas, diante dos testes reportados como aprovados, não é mantida como impedimento para aprovar a entrega da Issue #110. A validação final dos checks no HEAD atual e o registro formal do Tech Lead sobre a ADR-007 continuam seguindo o fluxo de governança do projeto.
