@@ -251,6 +251,11 @@ export async function POST(request: NextRequest) {
     return respond(503, { error: "Não foi possível armazenar o anexo." });
   }
 
+  // Generate the row id before INSERT so we can use return=minimal.
+  // return=representation invokes the attachments SELECT RLS policy for the
+  // returned row; that policy resolves visibility through the attachment
+  // record itself and rejects this not-yet-visible row.
+  const attachmentId = randomUUID();
   let attachmentResponse: Response;
   try {
     attachmentResponse = await fetch(`${baseUrl}/rest/v1/attachments`, {
@@ -258,9 +263,10 @@ export async function POST(request: NextRequest) {
       headers: {
         ...apiHeaders(publishableKey, session.accessToken),
         "Content-Type": "application/json",
-        Prefer: "return=representation",
+        Prefer: "return=minimal",
       },
       body: JSON.stringify({
+        id: attachmentId,
         message_id: messageId,
         storage_reference: objectPath,
         original_filename: validation.filename,
@@ -280,19 +286,12 @@ export async function POST(request: NextRequest) {
       error: "Não foi possível registrar o anexo.",
     });
   }
-  const inserted = await attachmentResponse.json().catch(() => null);
-  const attachment = Array.isArray(inserted) ? inserted[0] : null;
-  if (!attachment?.id) {
-    await removeUploadedObject(storageUrl, secretKey);
-    return respond(503, { error: "Não foi possível confirmar o registro do anexo." });
-  }
-
   // Persist the scanner verdict with the privileged server key. If this update
   // fails, the row remains pending and the download endpoint refuses it.
   let finalStatus = "pending";
   try {
     const updateUrl = new URL(`${baseUrl}/rest/v1/attachments`);
-    updateUrl.searchParams.set("id", `eq.${attachment.id}`);
+    updateUrl.searchParams.set("id", `eq.${attachmentId}`);
     const scanUpdate = await fetch(updateUrl, {
       method: "PATCH",
       headers: {
@@ -314,7 +313,7 @@ export async function POST(request: NextRequest) {
 
   return respond(201, {
     attachment: {
-      id: attachment.id,
+      id: attachmentId,
       messageId,
       filename: validation.filename,
       mimeType: validation.mimeType,
