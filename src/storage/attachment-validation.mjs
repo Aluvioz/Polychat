@@ -10,10 +10,10 @@ const MIME_BY_EXTENSION = Object.freeze({
 function safeFilename(value) {
   if (typeof value !== "string") return "";
   return value
-    .replace(/\\/g, "/")
+    .replace(/\\\\/g, "/")
     .split("/")
     .pop()
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\\u0000-\\u001f\\u007f]/g, "")
     .trim();
 }
 
@@ -24,14 +24,33 @@ function hasPdfSignature(bytes) {
   const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 2048)));
   if (!tail.includes("%%EOF")) return false;
   const documentText = new TextDecoder("latin1").decode(bytes);
-  if (/\/Encrypt\b/.test(documentText)) return false;
-  return /\b\d+\s+\d+\s+obj\b/.test(documentText) &&
-    /\btrailer\b|\/Root\b/.test(documentText);
+  if (/\\/Encrypt\\b/.test(documentText)) return false;
+  return /\\b\\d+\\s+\\d+\\s+obj\\b/.test(documentText) &&
+    /\\btrailer\\b|\\/Root\\b/.test(documentText);
 }
 
 function stripJpegExif(bytes) {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-  const output = [0xff, 0xd8];
+
+  // Keep typed-array chunks instead of spreading image bytes into an Array.
+  // Spreading a normal JPEG scan (hundreds of KB or several MB) into push()
+  // exceeds the JavaScript argument limit and throws RangeError.
+  const chunks = [bytes.subarray(0, 2)];
+  let outputLength = 2;
+  const append = (chunk) => {
+    chunks.push(chunk);
+    outputLength += chunk.length;
+  };
+  const join = () => {
+    const output = new Uint8Array(outputLength);
+    let cursor = 0;
+    for (const chunk of chunks) {
+      output.set(chunk, cursor);
+      cursor += chunk.length;
+    }
+    return output;
+  };
+
   let offset = 2;
   let sawFrame = false;
 
@@ -41,30 +60,30 @@ function stripJpegExif(bytes) {
     while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
     if (offset >= bytes.length) return null;
     const marker = bytes[offset++];
-    if (marker === 0xd9) {
-      output.push(0xff, 0xd9);
-      return null;
-    }
+    if (marker === 0xd9) return null;
+
     if (marker === 0xda) {
       if (offset + 2 > bytes.length) return null;
       const length = (bytes[offset] << 8) | bytes[offset + 1];
       if (length < 2 || offset + length > bytes.length) return null;
-      output.push(...bytes.subarray(markerStart, offset + length));
+      append(bytes.subarray(markerStart, offset + length));
       offset += length;
       const end = bytes.length - 2;
       if (end < offset || bytes[end] !== 0xff || bytes[end + 1] !== 0xd9) return null;
-      output.push(...bytes.subarray(offset, bytes.length));
-      return sawFrame ? new Uint8Array(output) : null;
+      append(bytes.subarray(offset));
+      return sawFrame ? join() : null;
     }
+
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      output.push(0xff, marker);
+      append(bytes.subarray(markerStart, offset));
       continue;
     }
+
     if (offset + 2 > bytes.length) return null;
     const length = (bytes[offset] << 8) | bytes[offset + 1];
     if (length < 2 || offset + length > bytes.length) return null;
     const segment = bytes.subarray(markerStart, offset + length);
-    if (marker !== 0xe1) output.push(...segment);
+    if (marker !== 0xe1) append(segment);
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       sawFrame = true;
     }
