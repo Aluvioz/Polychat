@@ -2,7 +2,7 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { PolychatBrand } from "@/components/PolychatBrand";
 
 function LoginForm() {
   const router = useRouter();
@@ -44,12 +44,7 @@ function LoginForm() {
   return (
     <main className="login-shell">
       <section className="login-card" aria-labelledby="login-title">
-        <Link className="login-brand" href="/" aria-label="Voltar ao início">
-          <span className="login-brand-mark" aria-hidden="true">
-            P
-          </span>
-          <span>polychat</span>
-        </Link>
+        <PolychatBrand className="login-brand" href="/" label="Voltar ao início" full />
         <p className="login-eyebrow">ACESSO CORPORATIVO · FORD</p>
         <h1 id="login-title">Entrar no Polychat</h1>
         <p className="login-description">

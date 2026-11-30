@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
+import { ConversationHeader } from "@/components/ConversationHeader";
+import { UiIcon } from "@/components/UiIcon";
 import { useRouter } from "next/navigation";
 
 type ActiveUser = { id: string; username: string };
@@ -74,20 +75,16 @@ export default function NewConversationPage() {
 
   return (
     <main className="conversations-shell">
-      <header className="conversations-header">
-        <Link className="conversations-brand" href="/conversations" aria-label="Voltar às conversas">
-          <span className="conversations-brand-mark">P</span>
-          <span>polychat</span>
-        </Link>
-        <Link className="history-back" href="/conversations">Conversas</Link>
-      </header>
+      <ConversationHeader back />
 
       <section className="conversations-content" aria-labelledby="new-conversation-title">
         <div className="conversations-heading">
           <div>
             <p className="conversations-eyebrow">NOVA CONVERSA</p>
             <h1 id="new-conversation-title">Encontrar usuário</h1>
-            <p className="conversations-subtitle">Pesquise pelo nome de usuário para iniciar uma conversa individual.</p>
+            <p className="conversations-subtitle">
+              Pesquise pelo nome de usuário para iniciar uma conversa individual.
+            </p>
           </div>
         </div>
 
@@ -112,7 +109,11 @@ export default function NewConversationPage() {
           </div>
         </form>
 
-        {error ? <p className="directory-error" role="alert">{error}</p> : null}
+        {error ? (
+          <p className="directory-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         {searching ? (
           <div className="conversations-state" role="status" aria-live="polite">
             <span className="conversations-spinner" aria-hidden="true" />
@@ -127,7 +128,12 @@ export default function NewConversationPage() {
           <ul className="directory-results" aria-label="Usuários ativos encontrados">
             {users.map((user) => (
               <li key={user.id}>
-                <span>{user.username}</span>
+                <span className="directory-user">
+                  <span className="conversation-avatar">
+                    <UiIcon name="person" />
+                  </span>
+                  <span>{user.username}</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => void openConversation(user)}

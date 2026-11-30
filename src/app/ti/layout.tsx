@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import "./console.css";
 
@@ -17,7 +18,17 @@ export default function TIConsoleLayout({ children }: Readonly<{ children: React
     <div className="ti-console">
       <aside className="ti-sidebar" aria-label="Console TI">
         <Link className="ti-brand" href="/ti" aria-label="Polychat — Dashboard TI">
-          <span className="ti-brand-name">polychat</span>
+          <span className="ti-brand-name">
+            <Image
+              className="brand-symbol"
+              src="/assets/brand/polychat-symbol.png"
+              width={192}
+              height={192}
+              alt=""
+              sizes="44px"
+            />
+            Polychat
+          </span>
           <span className="ti-brand-context">CONSOLE TI</span>
         </Link>
 
