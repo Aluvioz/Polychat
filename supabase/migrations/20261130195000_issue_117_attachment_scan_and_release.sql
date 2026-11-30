@@ -35,6 +35,50 @@ alter table public.attachments
 create index if not exists attachments_scan_status_idx
   on public.attachments (scan_status, created_at);
 
+
+-- Keep scanner and exceptional-release fields server-managed. An authenticated
+-- user must never be able to insert a forged clean verdict or release record.
+create or replace function public.enforce_attachment_server_managed_state()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    if tg_op = 'INSERT' then
+      new.scan_status := 'pending';
+      new.scan_result := null;
+      new.scanned_at := null;
+      new.released_by_profile_id := null;
+      new.released_at := null;
+      new.release_reason := null;
+    elsif
+      new.scan_status is distinct from old.scan_status
+      or new.scan_result is distinct from old.scan_result
+      or new.scanned_at is distinct from old.scanned_at
+      or new.released_by_profile_id is distinct from old.released_by_profile_id
+      or new.released_at is distinct from old.released_at
+      or new.release_reason is distinct from old.release_reason
+    then
+      raise exception 'Attachment scan and release state is server-managed'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists attachments_server_managed_state on public.attachments;
+create trigger attachments_server_managed_state
+before insert or update on public.attachments
+for each row execute function public.enforce_attachment_server_managed_state();
+
+alter table public.attachments
+  drop constraint if exists attachments_storage_reference_scope_check;
+alter table public.attachments
+  add constraint attachments_storage_reference_scope_check
+  check (storage_reference like message_id::text || '/%');
+
 -- Serialize capacity/quota checks to prevent concurrent uploads from exceeding
 -- configured limits. The existing message-count trigger separately enforces 5.
 create or replace function public.enforce_attachment_storage_limits()
