@@ -1,35 +1,83 @@
-# Issue #124 — Auditoria de ações privilegiadas
+# Issue #124 — Auditoria de login TI e ações privilegiadas
 
-## Base de persistência
+**Baseline:** POLY-REQ-001 v0.5  
+**ADR relacionada:** ADR-010 — Proposed (regras de produto consolidadas; integrações técnicas ainda parciais)  
+**Estado deste documento:** fotografia de implementação e evidências para revisão; não representa homologação nem aceite integral.
 
-A migration `supabase/migrations/20261125222249_issue_124_privileged_audit.sql` cria a trilha independente `public.privileged_action_audit`. A tabela registra ator, tipo do evento, recurso, instante gerado pelo banco, resultado e metadados; possui índices para pesquisa; mantém RLS habilitado; não concede acesso a `anon` ou `authenticated`; e impede alteração/exclusão direta dos registros.
+## 1. Estruturas e responsabilidades
 
-A função `write_privileged_audit_event` valida o catálogo e o ator TI ativo (com exceção de falha de login sem identidade autenticada), remove recursivamente campos de credenciais dos metadados e grava o evento. O módulo `src/audit/privileged-audit.mjs` contém as regras de validação e sanitização.
+O projeto mantém duas estruturas, sem terceira trilha paralela:
 
-## Integrações realizadas nesta entrega
+- **Auditoria privilegiada:** `public.privileged_action_audit`, com writer SQL `public.write_privileged_audit_event` e módulo `src/audit/privileged-audit.mjs`. Acesso de aplicação é server-side.
+- **Auditoria genérica:** `public.audit_events`, com writer `src/audit/audit-events.mjs` e controles de retenção da Issue #102.
 
-- O endpoint existente `POST /api/auth/login` registra login TI bem-sucedido.
-- Tentativas de login TI com identidade conhecida e conta inativa, e falhas de autenticação após localizar o perfil TI, geram `admin.login.failed`. Usuários comuns não são classificados como tentativas de login administrativo.
-- Se a gravação do evento de login TI falhar, a rota não entrega os cookies da sessão e retorna erro genérico.
-- `GET /api/admin/audit` exige sessão válida de perfil TI ativo e disponibiliza pesquisa paginada, com filtros por evento, ator, recurso, resultado e intervalo de data. A chave privilegiada é utilizada exclusivamente no servidor.
+A classificação do evento deve seguir o catálogo e a responsabilidade documentada. Não registrar o mesmo fato nas duas estruturas apenas por ser uma ação administrativa.
 
-## Catálogo de eventos disponível
+## 2. Entregas existentes reutilizadas
 
-- `admin.login.succeeded` / `admin.login.failed`
-- `account.created` / `account.updated` / `account.deactivated`
-- `group.created` / `group.updated` / `group.member_added` / `group.member_removed`
-- `sensitive.consultation` / `sensitive.change`
+| Entrega | Situação comprovada | Limite preservado |
+|---|---|---|
+| PR #170 — base privilegiada | Integrada à `main`; tabela, catálogo, função SQL, RLS server-only, writer e pesquisa | Nove testes unitários e verificações remotas de ACL/RLS/sanitização; não houve gravação positiva com ator TI real no ambiente consultado |
+| PR #173 — auditoria genérica | Integrada à `main`; `audit_events`, writer, append-only, retenção investigativa e descarte controlado | Não substitui callsites ausentes; descarte implementado cobre `audit_events`, não a trilha privilegiada |
+| PR #178 — grupos | Integrada à `main`; criação e edição de nome de grupos | RPCs gravam mutação e evento privilegiado na mesma transação PostgreSQL |
+| PR #207 — membership | Integrada à `main`; inclusão e remoção de participantes | RPCs de membership e auditoria são transacionais; revogação de links de download permanece pendente na Issue #113/#117 |
+| PR #187 — reset de senha | Integrada à `main`; reset de senha de identidade Auth já existente | `account.updated` é gravado na trilha privilegiada; chamada Auth e gravação de auditoria são remotas e separadas, sem transação distribuída. Falha de auditoria após alteração exige reconciliação |
+| PR #124 — login TI e pesquisa | Implementação nesta branch, ainda não integrada à `main` | Requer CI atualizado, revisão independente e evidência real/homologação |
 
-## Limites funcionais verificados
+## 3. Matriz de cobertura operacional
 
-O README e a árvore atual do repositório mostram que os fluxos de administração de contas/grupos, consulta de conversas/alertas, download de anexos, alterações de configuração, exportação e edição/exclusão administrativa de mensagens ainda não possuem handlers funcionais de ponta a ponta. Portanto, o catálogo e o writer suportam esses tipos de evento, mas não há operações existentes para instrumentar nesses fluxos. Esta entrega não inventa endpoints ou comportamentos de negócio para substituir funcionalidades ainda não implementadas.
+| Operação | Handler/fluxo existente | Evento | Estrutura | Instrumentação e atomicidade | Teste/evidência | Situação e dependência |
+|---|---|---|---|---|---|---|
+| Login TI bem-sucedido | `POST /api/auth/login` nesta branch | `admin.login.succeeded` | `privileged_action_audit` | Writer chamado antes da emissão dos cookies; ator vem do perfil retornado pela autenticação server-side | Testes unitários do fluxo e writer; CI desta atualização ainda precisa executar | Implementado nesta branch; login TI real não homologado |
+| Falha de login de TI conhecido | `POST /api/auth/login` + callback em `loginWithUsername` nesta branch | `admin.login.failed` | `privileged_action_audit` | Para tentativa sem sessão validada, ator é `null`; falha de persistência retorna erro genérico e não concede sessão | Testes unitários para TI conhecido, usuário comum e falha do writer | Implementado nesta branch; não inventar eventos para falha de usuário comum |
+| Pesquisa de auditoria | `GET /api/admin/audit` nesta branch | Não gera evento de consulta por si só | Lê `privileged_action_audit` | TI ativo e compatibilidade de dispositivo validados server-side; paginação/filtros; `Cache-Control: no-store` | Testes unitários de filtros, paginação e falhas; teste de rota cobre autorização | Implementado nesta branch; depende de CI e revisão |
+| Criação de conta | Nenhum handler de criação de identidade encontrado na `main` | `account.created` | Privilegiada, conforme catálogo | Não há operação para instrumentar | Não há teste de fluxo | Pendente; Issue #104 depende da decisão técnica de provisionamento/identidade |
+| Alteração de conta — reset de senha | `POST /api/ti/users/{profileId}/password` (PR #187) | `account.updated`, metadata `operation=password_reset` | `privileged_action_audit` | Auth Admin API e gravação de auditoria são chamadas separadas; não afirmar atomicidade distribuída. Falha de auditoria após reset exige reconciliação | Testes unitários registrados na PR #187; sem integração com identidade real | Parcialmente implementado; Issue #104 permanece aberta para provisionamento |
+| Desativação/reativação de conta | Não foi identificado handler administrativo correspondente | `account.deactivated` / evento aplicável do catálogo | Privilegiada | Sem callsite; não criar handler artificial | Sem teste de fluxo | Pendente; depende do ciclo de vida de contas |
+| Criação de grupo | `POST /api/ti/groups` (PR #178) | `group.created` | `privileged_action_audit` | RPC `create_group_with_audit`; mutação e evento na mesma transação | `supabase/tests/issue_112_group_admin.integration.sql`; evidência de CI/Polyford registrada na PR #178 | Implementado e testado no escopo da PR #178 |
+| Edição do nome do grupo | `PATCH /api/ti/groups/:groupId` (PR #178) | `group.updated` | `privileged_action_audit` | RPC `update_group_with_audit`; mutação e evento na mesma transação | Mesmo roteiro SQL da #112 | Implementado e testado no escopo da PR #178 |
+| Inclusão/remoção de participante | `POST/DELETE /api/ti/groups/:groupId/members` (PR #207) | `group.member_added` / `group.member_removed` | `privileged_action_audit` | RPCs de membership e auditoria na mesma transação | `supabase/tests/issue_113_membership.integration.sql`; CI #709 e instalação limpa #230 registrados na PR #207 | Implementado; revogação imediata de links emitidos continua pendente |
+| Consulta administrativa de conversas | Nenhum endpoint/handler de consulta de conteúdo identificado | `sensitive.consultation` | Privilegiada | Não habilitar consulta de conteúdo nesta entrega. A regra de produto já permite consulta por qualquer TI, sem justificativa/segunda aprovação; a integração técnica e os controles continuam pendentes | Sem teste de fluxo | Pendente; não reabrir decisão de produto; ADR-010 permanece Proposed até integrações e revisão |
+| Consulta/tratamento/encerramento de alertas | Fila e handlers completos não identificados | Eventos conforme catálogo vigente | Genérica e/ou privilegiada conforme evento e catálogo; sem duplicação | PR #173 contém trigger de auditoria genérica para fechamento, mas não entrega a fila/fluxo completo | Testes SQL da #102 cobrem controles de auditoria; não comprovam fila funcional | Pendente das Issues #122 e #123 |
+| Download/liberação de anexos | Upload parcial existe em PR #185; download não identificado na `main` | Evento administrativo aplicável | Conforme catálogo; não duplicar em duas trilhas | Sem fluxo de download/liberação para instrumentar | Teste de bucket/upload não comprova download, scanner ou revogação | Pendente das Issues #116/#117 |
+| Alteração de configurações | Nenhum handler administrativo/callsite verificado | `configuration_changed` permanece no catálogo genérico | `audit_events` | Triggers automáticos de configuração foram removidos na PR #173; writer existe, callsite não | Sem teste de handler | Pendente; não declarar cobertura pela existência do evento no catálogo |
+| Exportação de conversas | Nenhum handler identificado | `sensitive.consultation`/evento de exportação conforme catálogo vigente | Privilegiada | Sem callsite | Sem teste de fluxo | Pendente; depende de implementação administrativa |
+| Edição/exclusão administrativa de mensagens | Não foi identificado handler HTTP completo | Evento de alteração conforme catálogo | PR #173 registra operações por trigger em `audit_events`; não confundir com handler privilegiado | Trigger é transacional com a mutação SQL coberta; integração de aplicação permanece pendente | Testes SQL da PR #173 cobrem triggers; não comprovam jornada administrativa E2E | Parcial na camada de banco; handler/E2E pendentes |
 
-A consulta administrativa de conteúdo não foi criada nem habilitada. A ADR-010 permanece `Proposed` e declara que consulta/monitoramento de conteúdo não podem ser ativados em produção antes das aprovações ali especificadas.
+## 4. Regras de segurança obrigatórias
 
-A atomicidade entre futuras mutações administrativas e seus eventos deve ser implementada na mesma transação PostgreSQL/RPC quando esses handlers forem desenvolvidos. Uma gravação posterior separada não é evidência de atomicidade.
+- A identidade do ator de sucesso deve vir exclusivamente da sessão/perfil validado no servidor. Não aceitar `actor_profile_id` do corpo, query ou cabeçalho enviado pelo cliente.
+- Para falha de login sem identidade autenticada, usar ator nulo somente no evento `admin.login.failed`, conforme a função SQL e o catálogo.
+- `SUPABASE_SECRET_KEY` permanece exclusivamente no servidor. Nunca expor em `NEXT_PUBLIC_*`, bundle, logs ou respostas.
+- Metadados devem conter somente contexto operacional mínimo. Não registrar senha, token, cookie, chave, cabeçalho Authorization, conteúdo integral de mensagem ou anexo.
+- Pesquisa administrativa exige TI ativo; usuários comuns e TI desativado devem receber negação. A rota também deve aplicar a compatibilidade de dispositivo do perfil TI.
+- Falha de persistência no login TI deve falhar fechada: não emitir cookies de sessão.
+- Para mutações administrativas executadas no PostgreSQL, usar a RPC transacional existente/padrão aprovado. Não simular atomicidade com duas chamadas remotas independentes.
+- A consulta administrativa de conversas é regra funcional aprovada pela FORD para qualquer TI, sem justificativa obrigatória ou segunda aprovação. A pendência é técnica (handler, autorização, auditoria, evidência e revisão), não uma nova decisão de produto.
 
-## Evidências e limites de teste
+## 5. Evidências e estados independentes
 
-Os testes unitários existentes usam respostas Supabase simuladas. Os novos testes cobrem o writer REST, sanitização, validação de ator, filtros e paginação. Eles não comprovam integração ponta a ponta no Polyford.
+| Área | Especificado | Implementado | Testado | Executado em integração real | Aprovado formalmente |
+|---|---|---|---|---|---|
+| Login TI / pesquisa (esta branch) | Sim | Sim, na branch | Testes unitários versionados; CI desta atualização pendente | Não comprovado para identidade TI real | Não |
+| Grupos (#112) | Sim | Sim | Testes unitários e SQL registrados | Polyfordtest/CI conforme PR #178 | Revisão técnica registrada; SQA integral da entrega ainda depende dos registros da PR |
+| Membership (#113) | Sim | Sim | Testes unitários e SQL registrados | Banco PostgreSQL local descartável no CI; evidência remota conforme PR #207 não equivale a download revogável | PR #207 integrada; critério de revogação de links permanece pendente |
+| Reset de senha (#104) | Sim | Parcial | Testes unitários | Sem identidade real | Não encerra #104 |
+| Consulta de conteúdo, alertas, anexos, exportação, configurações | Sim | Não/Parcial conforme matriz | Apenas controles de banco específicos onde indicado | Não | Não |
 
-Na verificação do banco de desenvolvimento em 26/11/2026, as tabelas `profiles`, `conversations`, `memberships`, `messages`, `attachments`, `security_alerts` e `privileged_action_audit` estavam sem registros. Assim, não foi possível executar login TI real ou gerar evidência de eventos com usuários reais.
+## 6. Pendências para revisão integral da Issue #124
+
+1. Confirmar CI completo nesta branch atualizada: testes, lint, typecheck, build, smoke test e instalação limpa Supabase.
+2. Obter revisão SQA e Tech Lead sobre o código reconciliado com a `main`.
+3. Validar login TI com identidade sintética autorizada em ambiente de teste, sem utilizar produção e sem criar dados fictícios em ambiente não autorizado.
+4. Conferir persistência real dos eventos de login e pesquisa protegida com identidade TI ativa no ambiente autorizado.
+5. Manter explícitas as operações sem handler; integrar eventos quando os respectivos fluxos forem entregues, sem duplicar PRs #173, #178 e #207.
+6. Preservar o estado Draft até que as pendências de implementação, integração e revisão aplicáveis sejam tratadas.
+
+## 7. Histórico de atualização
+
+- 26/11/2026 — PR #170 integrada: base privilegiada, catálogo, função SQL, writer e pesquisa.
+- 26/11/2026 — PR #173 integrada: auditoria genérica e controles de retenção.
+- 27/11/2026 — PR #178 integrada: criação/edição de grupos com auditoria transacional.
+- 29/11/2026 — PR #207 integrada: membership com auditoria transacional; revogação de links permanece pendente.
+- 30/11/2026 — atualização desta branch: integração de login TI, pesquisa protegida e matriz reconciliada com entregas posteriores da `main`.
