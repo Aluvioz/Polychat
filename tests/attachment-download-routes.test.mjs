@@ -103,6 +103,6 @@ test("maps denied access without attempting privileged audit", async () => {
     audit: async () => { audited = true; },
   });
   const response = await handlers.GET(request, context);
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 404);
   assert.equal(audited, false);
 });
