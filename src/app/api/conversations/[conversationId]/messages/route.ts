@@ -133,6 +133,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     conversationId,
     body: payload.body,
     clientMessageId: payload.clientMessageId,
+    attachmentOnly: payload.attachmentOnly === true,
   });
 
   if (!result.ok) {
