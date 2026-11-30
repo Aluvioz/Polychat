@@ -158,7 +158,7 @@
     </section>
     <section class="screen" data-screen="t-alerts" data-task="T-05" aria-labelledby="t-alerts-title" hidden>
       <div class="admin-card"><p class="eyebrow">T-05 · REVISÃO DE ALERTAS</p><h1 id="t-alerts-title">Fila de alertas</h1><p>A sinalização não bloqueia o envio, não suspende contas e não aplica punição automática.</p>
-        <div class="alert-list"><div class="info-block"><div class="inline-actions"><span class="tag danger-tag">Alta · imediatamente / até 1 hora</span></div><p>Exemplo de alerta sobre termo sinalizado em uma mensagem fictícia.</p><button type="button" class="btn secondary" data-action="review-alert">Revisar contexto</button><button type="button" class="btn primary" data-confirm="Encerrar alerta fictício de severidade alta?">Simular encerramento</button></div><div class="info-block"><span class="tag">Média · até 1 dia útil</span><p>Item de exemplo aguardando revisão.</p></div><div class="info-block"><span class="tag">Baixa · até 3 dias úteis</span><p>Item de exemplo aguardando revisão.</p></div></div>
+        <div class="alert-list"><div class="info-block"><div class="inline-actions"><span class="tag danger-tag">Alta · imediatamente / até 1 hora</span></div><p>Exemplo de alerta sobre termo sinalizado em uma mensagem fictícia.</p><div class="inline-actions"><button type="button" class="btn secondary" data-action="review-alert">Revisar contexto</button><button type="button" class="btn primary" data-confirm="Encerrar alerta fictício de severidade alta?">Simular encerramento</button></div></div><div class="info-block"><span class="tag">Média · até 1 dia útil</span><p>Item de exemplo aguardando revisão.</p></div><div class="info-block"><span class="tag">Baixa · até 3 dias úteis</span><p>Item de exemplo aguardando revisão.</p></div></div>
         <p class="detail">O encerramento pela TI não exige justificativa obrigatória. Eventos reais devem ser auditados.</p></div>
     </section>
     <section class="screen" data-screen="t-audit" aria-labelledby="t-audit-title" hidden>
@@ -170,7 +170,8 @@
         <p class="detail">As regras fixas de PDF/JPEG, 10 MiB (10.485.760 bytes) por arquivo e 5 arquivos por mensagem não são editáveis aqui nesta demonstração.</p></div>
     </section>
   </main>
-  <div id="feedback" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="feedback" class="feedback" hidden></div>
+  <div id="screen-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <dialog id="confirm-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description"><h2 id="dialog-title">Confirmação demonstrativa</h2><p id="dialog-description"></p><div class="inline-actions"><button id="cancel-dialog" type="button" class="btn secondary">Cancelar</button><button id="accept-dialog" type="button" class="btn danger">Confirmar simulação</button></div><p class="detail">Nenhuma alteração real será executada.</p></dialog>
   <footer><p>Protótipo UX #94 · dados exclusivamente fictícios · HTML/CSS/JS sem chamadas de rede · não substitui SQA, autorização server-side nem sessões com usuários reais.</p><p>Referências: <a href="https://github.com/Aluvioz/Polychat/issues/91">#91</a>, <a href="https://github.com/Aluvioz/Polychat/issues/92">#92</a>, <a href="https://github.com/Aluvioz/Polychat/issues/94">#94</a>.</p></footer>
 </body>
