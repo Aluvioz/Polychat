@@ -29,6 +29,7 @@ Esta branch parte da \`main\` e mantém as Issues originais sem alterações.
 - Não entrega URL pública nem URL assinada bearer ao navegador.
 - Cada requisição revalida a sessão e, para usuário comum, depende da policy RLS \`attachments_select_authorized\` / \`private.can_read_attachment\`, consultando membership vigente.
 - A remoção de membership bloqueia novas requisições feitas com o mesmo identificador. Bytes já entregues ou transferências iniciadas antes da remoção não podem ser recolhidos retroativamente.
+- A estratégia segue o parecer técnico registrado na ADR-008: proxy autenticado em vez de URL assinada bearer. Assim, não há link temporário autônomo de 5 minutos; cada acesso depende da sessão vigente e de nova consulta RLS.
 - Cache privado desabilitado (\`private, no-store\`), \`nosniff\` e auditoria \`attachment_downloaded\`.
 - TI ativo pode inspecionar anexos durante investigação; o acesso é identificado no metadata da auditoria.
 
@@ -74,7 +75,7 @@ Foram adicionados casos unitários para:
 2. Não foi criado job de backup/restauração dos objetos. A regra de backup diário por 12 meses continua pendente de implementação e teste operacional, sem presumir que backup do banco inclua Storage.
 3. Não foi executada homologação ponta a ponta com arquivos reais e contas distintas no Polyford.
 4. A configuração de quotas deve ser realizada por TI em ambiente de teste antes do primeiro upload.
-5. A interface de composição/seleção de anexos precisa ser validada contra a implementação do endpoint; esta entrega concentra a camada server-side e não declara UX de anexos homologada.
+5. A tela de histórico/composição recebeu seleção múltipla de PDF/JPEG e download dos anexos limpos. Ainda precisa de homologação visual/acessível e teste ponta a ponta no navegador.
 6. A migration deve ser aplicada e validada em ambiente de desenvolvimento/homologação; não alterar histórico remoto nem aplicar diretamente em produção nesta etapa.
 
 ## Segurança e publicação
