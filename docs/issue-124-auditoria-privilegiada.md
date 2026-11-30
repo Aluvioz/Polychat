@@ -17,7 +17,7 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 
 | Entrega | Situação comprovada | Limite preservado |
 |---|---|---|
-| PR #170 — base privilegiada | Integrada à `main`; migration correta `supabase/migrations/202611250001_issue_124_privileged_audit.sql`, tabela, catálogo, função SQL, RLS server-only, writer e pesquisa | Nove testes unitários e verificações remotas de ACL/RLS/sanitização; não houve gravação positiva com ator TI real no ambiente consultado |
+| PR #170 — base privilegiada | Integrada à `main`; migration correta `supabase/migrations/20261125222249_issue_124_privileged_audit.sql`, tabela, catálogo, função SQL, RLS server-only, writer e pesquisa | Nove testes unitários e verificações remotas de ACL/RLS/sanitização; não houve gravação positiva com ator TI real no ambiente consultado |
 | PR #173 — auditoria genérica | Integrada à `main`; `audit_events`, writer, append-only, retenção investigativa e descarte controlado | Não substitui callsites ausentes; descarte implementado cobre `audit_events`, não a trilha privilegiada |
 | PR #178 — grupos | Integrada à `main`; criação e edição de nome de grupos | RPCs gravam mutação e evento privilegiado na mesma transação PostgreSQL |
 | PR #207 — membership | Integrada à `main`; inclusão e remoção de participantes | RPCs de membership e auditoria são transacionais; revogação de links de download permanece pendente na Issue #113/#117 |
@@ -82,3 +82,24 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 - 27/11/2026 — PR #178 integrada: criação/edição de grupos com auditoria transacional.
 - 29/11/2026 — PR #207 integrada: membership com auditoria transacional; revogação de links permanece pendente.
 - 30/11/2026 — atualização desta branch: integração de login TI, pesquisa protegida e matriz reconciliada com entregas posteriores da `main`.
+
+
+## Complemento — teste de integração PostgreSQL (30/11/2026)
+
+Foi adicionado `supabase/tests/issue_124_privileged_audit.integration.sql` à suíte de instalação limpa do workflow `.github/workflows/supabase-clean-install.yml`. O script usa três identidades Auth sintéticas, executa as verificações em uma única transação e termina obrigatoriamente com `ROLLBACK`.
+
+**Execução observada no Polyford de desenvolvimento (PostgreSQL 17.11.0.019): 12/12 verificações aprovadas.** A execução confirmou:
+
+- RLS habilitado e ausência de policies públicas na tabela privilegiada;
+- ausência de privilégios diretos de leitura/inserção para `anon` e `authenticated`;
+- acesso de leitura/inserção restrito a `service_role`, sem UPDATE/DELETE/TRUNCATE;
+- execução do writer restrita a `service_role`;
+- persistência de `admin.login.succeeded` para ator TI ativo;
+- persistência de `admin.login.failed` sem identidade validada;
+- remoção recursiva de chaves de credenciais nos metadados;
+- rejeição de ator comum e TI inativo;
+- rejeição de UPDATE/DELETE pelo trigger append-only.
+
+A consulta imediatamente posterior confirmou **zero** usuários Auth sintéticos, perfis sintéticos e eventos de auditoria de teste remanescentes. O script não altera dados persistentes do ambiente.
+
+**Limite:** este teste valida o writer, as permissões e as invariantes PostgreSQL da trilha. Não comprova login HTTP real no navegador nem pesquisa `GET /api/admin/audit` com sessão TI hospedada; essas evidências permanecem pendentes.
