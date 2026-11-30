@@ -1,6 +1,6 @@
 import {
   PRIVILEGED_AUDIT_EVENT_TYPES,
-  sanitizeAuditMetadata,
+  recordPrivilegedAuditEvent,
 } from "./privileged-audit.mjs";
 
 const EVENT_TYPES = new Set(PRIVILEGED_AUDIT_EVENT_TYPES);
@@ -38,57 +38,54 @@ function apiHeaders(secretKey, extra = {}) {
  *   fetchImpl?: typeof fetch,
  * }} options
  */
-export async function recordPrivilegedAuditEventRest({
-  actor = null,
-  eventType,
-  resourceType,
-  resourceId = null,
-  outcome = "success",
-  metadata = {},
-  env = process.env,
-  fetchImpl = fetch,
-}) {
-  if (!EVENT_TYPES.has(eventType)) throw new TypeError("Tipo de evento de auditoria inválido.");
-  if (!OUTCOMES.has(outcome)) throw new TypeError("Resultado de auditoria inválido.");
-  if (typeof resourceType !== "string" || !/^[a-z_]{1,64}$/.test(resourceType)) {
-    throw new TypeError("Tipo de recurso de auditoria inválido.");
-  }
-  if (resourceId !== null && (typeof resourceId !== "string" || resourceId.length > 128)) {
-    throw new TypeError("Identificador de recurso inválido.");
-  }
-  if (eventType === "admin.login.failed" && actor === null && outcome === "failure") {
-    // A failed TI login may have no authenticated identity.
-  } else if (!actor || actor.role !== "ti" || actor.isActive !== true ||
-      typeof actor.id !== "string" || !UUID_PATTERN.test(actor.id)) {
-    throw new Error("Ação de auditoria exige ator TI autenticado e ativo.");
-  }
+function createAuditRpcAdapter({ baseUrl, secretKey, fetchImpl }) {
+  return {
+    async rpc(functionName, parameters) {
+      if (functionName !== "write_privileged_audit_event") {
+        return { data: null, error: new Error("Operação de auditoria não permitida.") };
+      }
+      let response;
+      try {
+        response = await fetchImpl(`${baseUrl}/rest/v1/rpc/${functionName}`, {
+          method: "POST",
+          headers: {
+            apikey: secretKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(parameters),
+          cache: "no-store",
+        });
+      } catch {
+        return { data: null, error: new Error("Falha ao gravar auditoria.") };
+      }
+      if (!response.ok) {
+        return { data: null, error: new Error("Falha ao gravar auditoria.") };
+      }
+      try {
+        return { data: await response.json(), error: null };
+      } catch {
+        return { data: null, error: new Error("Falha ao confirmar auditoria.") };
+      }
+    },
+  };
+}
 
-  const safeMetadata = sanitizeAuditMetadata(metadata);
+/**
+ * REST transport adapter for the existing privileged-audit writer.
+ * Event validation, actor validation and metadata sanitization remain centralized
+ * in recordPrivilegedAuditEvent; this module does not introduce a second writer.
+ */
+export async function recordPrivilegedAuditEventRest(options) {
+  const {
+    env = process.env,
+    fetchImpl = fetch,
+    ...event
+  } = options;
   const { baseUrl, secretKey } = getConfig(env);
-  let response;
-  try {
-    response = await fetchImpl(`${baseUrl}/rest/v1/rpc/write_privileged_audit_event`, {
-      method: "POST",
-      headers: apiHeaders(secretKey, { "Content-Type": "application/json" }),
-      body: JSON.stringify({
-        p_actor_profile_id: actor?.id ?? null,
-        p_event_type: eventType,
-        p_resource_type: resourceType,
-        p_resource_id: resourceId,
-        p_outcome: outcome,
-        p_metadata: safeMetadata,
-      }),
-      cache: "no-store",
-    });
-  } catch {
-    throw new Error("Não foi possível registrar o evento de auditoria.");
-  }
-  if (!response.ok) throw new Error("Não foi possível registrar o evento de auditoria.");
-  try {
-    return await response.json();
-  } catch {
-    throw new Error("Não foi possível confirmar o registro de auditoria.");
-  }
+  return recordPrivilegedAuditEvent({
+    ...event,
+    supabase: createAuditRpcAdapter({ baseUrl, secretKey, fetchImpl }),
+  });
 }
 
 function readInteger(params, key, fallback, min, max = Number.MAX_SAFE_INTEGER) {
