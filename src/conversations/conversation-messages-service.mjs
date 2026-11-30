@@ -249,6 +249,7 @@ export async function sendConversationMessage({
   conversationId,
   body,
   clientMessageId,
+  attachmentOnly = false,
   env = process.env,
   fetchImpl = fetch,
 }) {
@@ -256,11 +257,16 @@ export async function sendConversationMessage({
   if (!UUID_PATTERN.test(senderProfileId ?? "") ||
       !UUID_PATTERN.test(conversationId ?? "") ||
       !UUID_PATTERN.test(clientMessageId ?? "") ||
-      typeof body !== "string" || body.trim().length === 0) {
+      (body !== null && typeof body !== "string") ||
+      (typeof body === "string" && body.trim().length === 0 && !attachmentOnly) ||
+      (body === null && !attachmentOnly)) {
     return { ok: false, status: 400, reason: "invalid_message" };
   }
 
-  const normalizedBody = body.trim();
+  // A message row is committed before its attachment object/metadata. The database's
+  // deferred content-or-attachment constraint therefore requires a non-blank body
+  // at this stage; use the visible attachment marker for attachment-only messages.
+  const normalizedBody = typeof body === "string" ? body.trim() : "Anexo";
   const config = configuration(env);
   if (!config) return { ok: false, status: 503, reason: "configuration_unavailable" };
 
