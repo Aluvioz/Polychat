@@ -2,7 +2,7 @@
 
 **Projeto:** Polychat — aplicação de comunicação interna da FORD  
 **Issue:** [#126 — Definir plano de testes e rastreabilidade requisito-caso](https://github.com/Aluvioz/Polychat/issues/126)  
-**Versão:** 0.6 — 26/11/2026  
+**Versão:** 0.7 — 30/11/2026  
 **Status:** proposta de QA/PO para revisão; não representa homologação nem execução de testes  
 **Responsáveis pela validação:** SQA, desenvolvimento, liderança técnica e PO, conforme o tipo de teste
 
@@ -30,11 +30,11 @@ Este documento complementa, sem substituir, os documentos de requisitos e a matr
 | [03 — Requisitos funcionais](../03-requisitos-funcionais.md) | Fonte dos RF-001 a RF-023 e dos critérios CA-xxx.n |
 | [04 — Requisitos não funcionais](../04-requisitos-nao-funcionais.md) | Fonte dos RNF-001 a RNF-013 e respectivos métodos de verificação |
 | [07 — Rastreabilidade e critérios de aceitação](../07-rastreabilidade-e-criterios-de-aceitacao.md) | Relação existente entre objetivos, RFs, RNFs e critérios |
-| [08 — Glossário e questões em aberto](../08-glossario-e-questoes-em-aberto.md) | Histórico Q-001 a Q-024; somente Q-018, Q-019 e Q-025 permanecem abertas; Q-025 trata da compatibilidade e configuração da stack adotada com os requisitos de infraestrutura da FORD, sem autorizar sua substituição por inferência |
+| [08 — Glossário e questões em aberto](../08-glossario-e-questoes-em-aberto.md) | Q-018 resolvida; Q-019 parcialmente aberta apenas para obtenção dos ativos oficiais de marca; Q-025 concluída em 24/11/2026 com aprovação da compatibilidade/modelo de utilização Supabase + Vercel pela TI e pela FORD. A aprovação não substitui evidências de implementação, integração ou homologação |
 | [09 — Baseline consolidada do MVP](https://github.com/Aluvioz/Polychat/blob/main/docs/09-baseline-requisitos-mvp.md) | Baseline POLY-REQ-001 v0.5: escopo, RF-001 a RF-023, RNF-001 a RNF-013 e decisões vigentes |
 | [Matriz de autorização — Issue #100](../issue-100-matriz-autorizacao.md) | Regras de autorização e cenários AUTH-01 a AUTH-20; preserva Supabase + Vercel como referência de implementação |
-| [ADR-003 — Supabase + Vercel](https://github.com/Aluvioz/Polychat/blob/main/docs/adr/ADR-003-supabase-vercel.md) | Decisão Accepted, revisada em 24/11/2026: stack vigente e obrigatória; Q-025 trata de compatibilidade/configuração, não de substituição |
-| [ADR-005 — Banco de dados e modelo de dados](https://github.com/Aluvioz/Polychat/blob/main/docs/adr/ADR-005-dados-postgresql.md) | Status Proposed: PostgreSQL proposto no contexto da plataforma Supabase adotada; formalização da solução, configuração e compatibilidade permanecem sujeitas à Q-025 |
+| [ADR-003 — Supabase + Vercel](https://github.com/Aluvioz/Polychat/blob/main/docs/adr/ADR-003-supabase-vercel.md) | Decisão Accepted: stack vigente e obrigatória. A Q-025 foi concluída em 24/11/2026 e aprovou a compatibilidade/modelo de utilização dos provedores nomeados; isso não equivale à homologação integral dos fluxos ou ambientes |
+| [ADR-005 — Banco de dados e modelo de dados](https://github.com/Aluvioz/Polychat/blob/main/docs/adr/ADR-005-dados-postgresql.md) | Status Proposed: PostgreSQL via Supabase Database no contexto da stack adotada. A decisão técnica específica da ADR-005 e suas evidências de integração, operação e continuidade permanecem sujeitas à revisão própria; isso não reabre a Q-025 concluída |
 | [Issue #101](https://github.com/Aluvioz/Polychat/issues/101) | Implementação e validação de RLS de domínio |
 | [Issue #110](https://github.com/Aluvioz/Polychat/issues/110) | Histórico paginado, sincronização Realtime, reconexão e deduplicação |
 | [Issue #111](https://github.com/Aluvioz/Polychat/issues/111) | Última mensagem, indicador de não lidas e marcação de leitura |
@@ -56,11 +56,11 @@ A tabela abaixo relaciona os critérios já registrados na Issue #126 aos trecho
 |---|---|---|
 | Matriz de cobertura de RF-001 a RF-023 e RNF-001 a RNF-013 | Seções 7 e 8 | **Documentado.** Os requisitos e critérios estão relacionados a casos ou bloqueios. A cobertura documental não significa que os testes tenham sido executados. |
 | Casos positivos/negativos e critérios de entrada/saída | Seções 9, 11 e 12 | **Documentado.** O catálogo descreve cenários e resultados esperados; as condições de entrada e saída estão definidas. A execução depende da disponibilidade das funcionalidades e dos ambientes. |
-| Testes de autorização/RLS executáveis no mecanismo de banco definido, em ambiente real de teste e não apenas por mocks | TC-INT-002, seção 5.1 e seções 11.1/13 | **Especificado, mas não demonstrado como executável nem executado.** Os 11 testes preexistentes usam Supabase simulado e não atendem a este critério. A execução exige mecanismo de banco formalizado, ambiente real de teste, migrations/policies aplicadas e evidências reproduzíveis. A ADR-005 permanece Proposed; a formalização do PostgreSQL no contexto do Supabase e a análise de compatibilidade/configuração da Q-025 continuam pendentes. |
+| Testes de autorização/RLS executáveis no mecanismo de banco definido, em ambiente real de teste e não apenas por mocks | TC-INT-002, seção 5.1 e seções 11.1/13 | **Especificado, mas não demonstrado como executável nem executado.** Os 11 testes preexistentes usam Supabase simulado e não atendem a este critério. A execução exige PostgreSQL real de teste, migrations/policies aplicadas e evidências reproduzíveis. A ADR-005 permanece Proposed para sua decisão técnica específica e para evidências de integração/operação/continuidade; essa pendência é independente da Q-025, concluída em 24/11/2026. |
 | Evidências de integração/E2E/segurança/compatibilidade/desempenho/recuperação quando os fluxos forem implementados | Seções 6, 9, 10.2 e 11 | **Processo documentado; evidências funcionais ainda não disponíveis.** As evidências deverão ser registradas à medida que os fluxos forem implementados e testados. Não se declara execução ou aprovação antecipada. |
-| Revisão independente SQA e Tech Lead, CI e ausência de contradições com a baseline | Histórico de revisão da PR; seções 2, 5, 6 e 10 | **Parcialmente atendido.** A branch foi reconciliada com `main` no commit `1c10d02`; naquele commit, os workflows GitHub Actions CI e o status Vercel estavam em `success`. A auditoria não identificou contradição documental com a baseline POLY-REQ-001 v0.5 e a ADR-003 Accepted. **As novas revisões independentes de SQA e Tech Lead permanecem pendentes**, pois os pareceres registrados antecedem as correções finais e a sincronização. Os checks deverão ser confirmados novamente após esta atualização documental. A ADR-005 segue Proposed e Q-025 permanece aberta. |
+| Revisão independente SQA e Tech Lead, CI e ausência de contradições com a baseline | Histórico de revisão da PR; seções 2, 5, 6 e 10 | **Parcialmente atendido nesta revisão cruzada.** A versão 0.5 do plano (#153) recebeu parecer documental favorável do SQA em 24/11/2026 (comentário [#7145700407](https://github.com/Aluvioz/Polychat/pull/153#issuecomment-7145700407)) e `APPROVED` do Tech Lead; a PR #153 foi integrada. Esta atualização v0.6 harmoniza Q-025/ADR-005 e o limite de anexos e está incluída na PR #154, portanto ainda depende de revisão específica no contexto dessa PR. Na fotografia de checks consultada durante a atualização v0.6 (HEAD `36b7a124fc701548fdd142a39ec56bcb85f30d0f`), os dois workflows CI concluíram com sucesso; a instalação limpa PostgreSQL/migrations ainda estava em execução e não deve ser contabilizada como aprovada. Vercel reportou `build-rate-limit`, separado do CI. A revisão final SQA da PR #154 sobre POLY-SEC-001 v0.22 e os documentos harmonizados permanece pendente. A ADR-005 segue Proposed apenas para sua decisão técnica específica; Q-025 está concluída. |
 
-**Leitura arquitetural aplicável a este plano:** a ADR-003 — Accepted mantém Supabase + Vercel como stack adotada e obrigatória. A ADR-005 — Proposed apresenta PostgreSQL no contexto da plataforma Supabase, mas ainda não constitui decisão Accepted sobre sua configuração e operação final. A Q-025 deve registrar a análise de compatibilidade, configuração, controles e responsabilidades exigidas pela FORD; não autoriza substituir a stack por inferência. Portanto, a especificação de testes reais de autorização/RLS não equivale à prova de que o mecanismo ou o ambiente já estejam formalizados, configurados ou homologados.
+**Leitura arquitetural aplicável a este plano:** a ADR-003 — Accepted mantém Supabase + Vercel como stack adotada e obrigatória; a Q-025 foi concluída em 24/11/2026, aprovando a compatibilidade e o modelo de utilização dos provedores nomeados nos limites registrados. A ADR-005 permanece Proposed para sua decisão específica sobre PostgreSQL/Supabase Database e para as evidências de integração/operação/continuidade, sem reabrir a Q-025. A especificação de testes reais de autorização/RLS não equivale à prova de que o mecanismo ou o ambiente estejam integrados, configurados ou homologados.
 
 
 
@@ -120,19 +120,27 @@ A automação deve ser escolhida pelo risco e pela repetibilidade:
 
 ## 6. Inventário de implementação e evidências preexistentes
 
-A fotografia do repositório registra artefatos iniciais de estrutura, mas a implementação funcional do produto ainda não começou. O que existe não constitui fluxo real integrado ou funcional:
+A fotografia abaixo corresponde à `main` no commit `581496d59aeb85da297969c0177d850dd95fca76` (30/11/2026). Ela substitui o inventário histórico inicial desta seção; não transforma entregas parciais em cobertura integral.
 
-- A aplicação está estruturada em Next.js 16, React 19, TypeScript e App Router.
-- Existe um módulo isolado de autorização Express-compatible e testes unitários com cliente Supabase simulado. Esses artefatos demonstram apenas o comportamento isolado daquele módulo: não comprovam integração real com Supabase, aplicação/eficácia de RLS, fluxos ponta a ponta nem deployment na Vercel. Supabase + Vercel permanece a stack adotada conforme ADR-003; a validação integrada depende da implementação e de evidências reproduzíveis no ambiente de teste.
-- Há uma migration de exemplo para `public.profiles`; sua presença versionada não comprova aplicação em um banco de teste ou homologação, integração com o runtime nem implementação funcional de perfis.
-- Não há integração funcional de Auth/handlers do App Router, nem migrations/RLS de domínio para conversas, grupos, mensagens, anexos e auditoria.
-- Nenhuma funcionalidade do Polychat — login, conversas, mensagens, grupos, anexos, alertas, console TI ou auditoria — está implementada de ponta a ponta.
-- O pipeline CI disponibiliza `npm test`, `npm run lint`, `npm run typecheck` e `npm run build`.
+- **Stack e sessão:** Next.js 16, React 19, TypeScript, App Router, Supabase + Vercel. A autenticação/perfis/sessões possuem implementação server-side integrada nas entregas da #105; o fluxo de reset de senha para identidade Auth existente foi integrado na PR #187, mas criação/provisionamento completo permanece pendente na #104.
+- **Autorização/RLS:** schema, policies e hardening de domínio foram integrados nas PRs #165/#168/#172. A evidência da #101 registra 16/16 cenários SQL transacionais aprovados no ambiente Polyford de desenvolvimento. Isso não substitui testes de todos os handlers e jornadas E2E.
+- **Conversas e mensagens:** há serviços e testes para conversas recentes e conversas diretas. A Issue #111/PR #205 integrou leitura, timestamps e contagem de não lidas. A PR #189 (histórico paginado) continua aberta em Draft. A PR #188 (persistência/envio de mensagens) foi encerrada sem merge; não contar seu código como integrado à `main`.
+- **Grupos e membership:** a PR #178 integrou criação de grupos e edição do nome, com `group.created`/`group.updated` na mesma transação PostgreSQL. A PR #207 integrou inclusão/remoção de participantes com `group.member_added`/`group.member_removed` na mesma transação. A Issue #113 permanece aberta por pendência de revogação de links de download previamente emitidos.
+- **Anexos:** PR #181 integrou bucket privado; PR #185 integrou upload inicial e validação PDF/JPEG. Download autorizado, links temporários/revogação, scanner interno FORD, PDF protegido por senha, remoção EXIF/GPS, quotas e backup de objetos permanecem pendentes (#115/#116/#117/#130).
+- **Auditoria:** PR #170 integrou `privileged_action_audit`; PR #173 integrou `audit_events` e retenção. PRs #178/#207 instrumentaram mutações de grupos/membership; PR #187 registra reset como `account.updated`. O login TI e a pesquisa protegida estão na PR #124, ainda fora da `main`. Não confundir catálogo/writer com callsite operacional.
+- **Console TI e alertas:** dashboard/navegação básica foi integrado na #118. Gestão completa de usuários (#119), detecção (#122), fila de alertas (#123), consulta/exportação administrativa e edição/exclusão de mensagens ainda têm dependências abertas.
+- **Aviso de primeiro acesso:** a existência de tela de login ou protótipo não comprova o aviso de monitoramento exigido por RF-023; manter como pendente até evidência específica.
+- **Inventário versionado:** a `main` contém 26 arquivos `tests/**/*.test.*`, 10 roteiros SQL em `supabase/tests` e 9 workflows em `.github/workflows`. Esses números são arquivos, não quantidade de casos nem resultado de execução. Os testes unitários simulados, os scripts SQL, os browser tests e os workflows devem ser classificados separadamente.
+- **Limite de execução:** há evidências específicas de CI/SQL em PRs #101/#102/#178/#185/#187/#205/#207. Elas pertencem aos commits/ambientes descritos nas respectivas entregas e não equivalem a uma execução completa de todos os casos desta matriz. No snapshot do commit atual da `main`, o status Vercel retornou `success`; não foi retornado check-run GitHub Actions para esse SHA nesta consulta.
 
-Os 11 testes existentes cobrem: usuário ativo; ausência de token; sessão inválida; conta inativa; falha na consulta de perfil; papel desconhecido; autorização de TI; bloqueio de usuário em rota TI; perfil ausente; exceção do provedor; e rota TI sem autenticação.
+**Evidências integradas conhecidas (escopo limitado):**
+- #101: 16/16 cenários SQL de RLS registrados como aprovados no Polyford de desenvolvimento, com dados sintéticos e rollback.
+- #102: scripts SQL de auditoria/retention executados no Polyford de desenvolvimento, conforme `docs/security/issue-102-audit-retention-evidence.md`.
+- #112 / PR #178: CI completo e clean-install aprovados nos workflows [CI #46058621518](https://github.com/Aluvioz/Polychat/actions/runs/46058621518) e [clean install #46058621588](https://github.com/Aluvioz/Polychat/actions/runs/46058621588); roteiro hospedado executado em Polyfordtest com rollback, conforme comentários da PR.
+- #115 / PR #185: 59 testes, lint, typecheck, build e smoke test aprovados no head `608f162e5f67eb1f30fd6369fc169fc604681de8`; isso não comprova scanner/download.
+- #113 / PR #207: 188 testes aprovados e clean-install PostgreSQL local descartável aprovado no commit `5c0528eab2545ba423bcee7701f825f71aa79f55`; não comprova revogação de link nem homologação de download.
 
-**Limite da evidência:** a existência do middleware isolado, da migration de exemplo e dos testes unitários simulados não comprova integração com a arquitetura-alvo, aplicação de migrations, RLS de domínio ou fluxos do produto. Esses casos permanecem especificados/não executados até que haja implementação integrada e evidência reproduzível no ambiente de teste correspondente.
-
+**Limite da evidência:** migrations versionadas, tabelas, writers, rotas isoladas, testes unitários ou build não comprovam por si só integração ponta a ponta, homologação funcional, compatibilidade integral, desempenho ou recuperação.
 ## 7. Matriz de rastreabilidade — requisitos funcionais
 
 Os identificadores de caso abaixo são a referência planejada para automação ou execução manual. O estado “especificado” significa que o cenário está descrito neste plano, não que esteja implementado ou aprovado.
@@ -153,7 +161,7 @@ Os identificadores de caso abaixo são a referência planejada para automação 
 | RF-009 — CA-009.1 a CA-009.4 | TC-E2E-006, TC-INT-006, TC-SEC-010 | Integração / E2E / Segurança | Especificado; requer conversa e mensagens funcionais |
 | RF-010 — CA-010.1 a CA-010.3 | TC-E2E-007, TC-INT-005, TC-SEC-008 | Integração / E2E / Segurança | Especificado; testar membro e não membro |
 | RF-011 — CA-011.1 a CA-011.3 | TC-INT-007, TC-INT-015, TC-E2E-008, TC-E2E-021, TC-SEC-011, TC-SEC-021 a TC-SEC-023 | Integração / E2E / Segurança | Especificado; formatos, validação de conteúdo, antimalware, autorização/expiração de download e revogação após remoção de participante |
-| RF-011 — CA-011.4 | TC-INT-007, TC-E2E-008 | Integração / E2E | Requisito definido: até 10 MB por arquivo e até 5 arquivos por mensagem; implementação/teste pendentes |
+| RF-011 — CA-011.4 | TC-INT-007, TC-E2E-008 | Integração / E2E | Requisito definido: até 10 MiB (10.485.760 bytes) por arquivo e até 5 arquivos por mensagem; implementação/teste pendentes |
 | RF-012 — CA-012.1 a CA-012.3 | TC-UNIT-003, TC-INT-007, TC-INT-015, TC-E2E-008 | Unitário / Integração / E2E | Especificado; incluir extensão, assinatura e conteúdo real do arquivo; falha/inconclusão do scanner deve manter o anexo bloqueado |
 | RF-013 — CA-013.1 a CA-013.3 | TC-E2E-009 | E2E | Requisito definido: selecionar JPEG da galeria, sem câmera/gravação, removendo EXIF/GPS; Q-004 resolvida |
 | RF-014 — CA-014.1 a CA-014.4 | TC-UNIT-004, TC-INT-008 | Unitário / Integração | Regra definida: lista/regras mantidas pelo TI, incluindo palavrões; sem análise contextual/IA externa; implementação pendente |
@@ -185,10 +193,10 @@ Os identificadores de caso abaixo são a referência planejada para automação 
 | RNF-007 — desempenho | Carga e latência comparadas às metas alinhadas com Desenvolvimento | TC-PERF-001 | Requisitos/metas alinhados; execução e evidência de desempenho pendentes |
 | RNF-008 — capacidade | Carga com capacidade inicial definida: até 25 conexões simultâneas de usuários finais, além dos administradores TI | TC-PERF-002 | População e capacidade alinhadas; testar carga real e registrar resultado |
 | RNF-009 — continuidade | Exercício de backup/restauração; verificar backup diário por 12 meses, RPO até 24h em desastre e RTO até 24h | TC-REC-001 | Parâmetros definidos; implementação e evidências de restore pendentes |
-| RNF-010 — segurança de arquivos | Testar PDF/JPEG, 10 MB, 5 arquivos por mensagem, PDF protegido por senha, EXIF/GPS, antimalware interno, falha segura, autorização de upload/download, expiração de link e revogação após remoção de participante | TC-UNIT-003, TC-INT-007, TC-INT-015, TC-E2E-008, TC-E2E-021, TC-SEC-011, TC-SEC-021 a TC-SEC-023 | Requisitos definidos; implementação, integração e evidências de execução pendentes (#116/#117) |
+| RNF-010 — segurança de arquivos | Testar PDF/JPEG, 10 MiB (10.485.760 bytes), 5 arquivos por mensagem, PDF protegido por senha, EXIF/GPS, antimalware interno, falha segura, autorização de upload/download, expiração de link e revogação após remoção de participante | TC-UNIT-003, TC-INT-007, TC-INT-015, TC-E2E-008, TC-E2E-021, TC-SEC-011, TC-SEC-021 a TC-SEC-023 | Requisitos definidos; implementação, integração e evidências de execução pendentes (#116/#117) |
 | RNF-011 — privacidade/governança | Verificar aviso no primeiro acesso, acesso TI conforme regras e tratamento de solicitações descrito pela FORD | TC-SEC-012, TC-E2E-020 | Regras definidas; não exigir trilha separada de aprovação jurídica no projeto; obrigações legais aplicáveis permanecem |
 | RNF-012 — acessibilidade | Verificação de obrigações legais/corporativas aplicáveis | TC-A11Y-001; evidências das #93/#129 | Q-020 resolvida: FORD não estabeleceu requisito adicional específico; obrigações aplicáveis permanecem |
-| RNF-013 — arquitetura/plataforma | Verificar integração real da aplicação/deployment na Vercel e dos serviços Supabase efetivamente adotados, incluindo configuração server-only, autorização/RLS e fronteiras de acesso/processamento | TC-INT-001 a TC-INT-015; CI/deployment | Supabase + Vercel são a stack adotada (ADR-003). Q-025 registra análise de compatibilidade, configuração, controles e responsabilidades perante a infraestrutura FORD; não implica retirada/substituição da stack. Integração funcional e evidências permanecem pendentes |
+| RNF-013 — arquitetura/plataforma | Verificar integração real da aplicação/deployment na Vercel e dos serviços Supabase efetivamente adotados, incluindo configuração server-only, autorização/RLS e fronteiras de acesso/processamento | TC-INT-001 a TC-INT-015; CI/deployment | Supabase + Vercel são a stack adotada (ADR-003), com compatibilidade/modelo de utilização aprovados na Q-025 concluída. A integração funcional, configuração efetiva e evidências reproduzíveis continuam pendentes; essas pendências não reabrem a decisão de compatibilidade |
 
 ## 9. Catálogo mínimo de casos de teste
 
@@ -410,11 +418,11 @@ A regressão funcional inclui, quando disponíveis, login, lista e abertura de c
 | Q-004 | Resolvida: JPEG selecionado da galeria; sem câmera/gravação e com EXIF/GPS removidos | Testar conforme RF-013 |
 | Q-007/Q-008 | Resolvidas: regras/lista TI incluindo palavrões; fila, severidades/prazos e encerramento sem justificativa | Testar conforme RF-014/RF-015; implementação #122/#123 pendente |
 | Q-009/Q-010 | Resolvidas: consulta TI sem justificativa, exportação, auditoria e política de retenção | Implementar/evidenciar #102/#121/#124, sem reabrir regra de produto |
-| Q-011 | Resolvida: PDF/JPEG, 10 MB, 5 arquivos/mensagem, quotas TI e regras antimalware | Implementação/testes #115/#116/#117 pendentes |
+| Q-011 | Resolvida: PDF/JPEG, 10 MiB (10.485.760 bytes), 5 arquivos/mensagem, quotas TI e regras antimalware | Implementação/testes #115/#116/#117 pendentes |
 | Q-012 | Resolvida: matriz mobile Usuário e desktop TI definida pela FORD | Execução/homologação #129 pendente |
 | Q-016/Q-017 | Resolvidas: 25 conexões simultâneas de usuários finais + TI; 99% disponibilidade, RPO 24h, RTO 24h, backups diários por 12 meses | Requisitos definidos; testes de carga/restore pendentes |
 | Q-020 | Resolvida: FORD não definiu requisito adicional específico; obrigações aplicáveis permanecem | Testes/evidências pertinentes em #93/#129 |
-| Q-025 | Compatibilidade e configuração da stack Supabase + Vercel com as exigências de infraestrutura e governança da FORD | Avaliar configuração dos serviços, deployment, localização e processamento dos dados, acessos, controles e responsabilidades operacionais; registrar evidências e limitações concretas. Preservar a stack adotada; qualquer conflito real deve ser apresentado ao PO e à FORD para decisão explícita, sem substituição por inferência |
+| Q-025 — concluída em 24/11/2026 | Compatibilidade/modelo de utilização Supabase + Vercel com os requisitos de infraestrutura e governança da FORD | Decisão de compatibilidade aprovada pela TI e pela FORD para os provedores nomeados, dentro dos limites e responsabilidades registrados. A execução de testes deste plano deve verificar a integração/configuração real e as evidências operacionais, sem reabrir a decisão nem presumir homologação |
 
 ## 15. Responsabilidades
 
@@ -443,7 +451,7 @@ A entrega documental desta issue poderá ser considerada pronta para revisão qu
 
 O plano apresenta uma estrutura adequada de planejamento e rastreabilidade, com cobertura documental de RF-001 a RF-023 e RNF-001 a RNF-013. A existência de um caso especificado não comprova implementação, execução ou aprovação. Os artefatos isolados hoje disponíveis — módulo de autorização, migration de exemplo e testes com dependências simuladas — não comprovam integração ponta a ponta, RLS de domínio ou homologação do produto.
 
-A versão 0.5 preserva a stack Supabase + Vercel como decisão adotada e obrigatória, conforme ADR-003 Accepted e baseline POLY-REQ-001 v0.5. Q-025 é tratada como análise de compatibilidade e configuração da stack perante as exigências da FORD, sem autorização para sua retirada ou substituição por inferência. A especificação de testes continua separada da implementação e da execução: integrações reais, RLS e deployment somente serão considerados comprovados mediante evidências reproduzíveis.
+A versão 0.6 preserva Supabase + Vercel como stack adotada e obrigatória, conforme ADR-003 Accepted e baseline POLY-REQ-001 v0.5. A Q-025 foi concluída em 24/11/2026 com aprovação da compatibilidade/modelo de utilização; não permanece como decisão aberta. A ADR-005 continua Proposed para sua decisão técnica específica. A especificação de testes segue separada da implementação e da execução: integração real, RLS e deployment somente serão considerados comprovados mediante evidências reproduzíveis.
 
 A execução deve ocorrer por fatias, acompanhando a disponibilidade das funcionalidades e dependências: autenticação/autorização; dados e políticas de acesso; conversas e mensagens; grupos, anexos e auditoria; e, por fim, homologação transversal, compatibilidade, acessibilidade, desempenho e recuperação. A Issue #129 permanece responsável pela homologação, acessibilidade e regressão global executadas.
 
@@ -455,82 +463,111 @@ A execução deve ocorrer por fatias, acompanhando a disponibilidade das funcion
 - 24/11/2026 — v0.3: alinha o plano à baseline POLY-REQ-001 v0.5 e à ADR-003 Accepted; esclarece que Q-025 trata de compatibilidade/configuração da stack Supabase + Vercel, sem substituição por inferência.
 - 24/11/2026 — v0.4: acrescenta ao catálogo os casos TC-E2E-016 a TC-E2E-020 e corrige a rastreabilidade de RF-023, removendo a referência sem correspondência a TC-UX-002 e mantendo TC-E2E-020.
 - 24/11/2026 — v0.5: acrescenta a correspondência dos cinco critérios de aceite da Issue #126 com as seções e evidências documentais; explicita a distinção entre documentação, execução e aprovação, e consolida as referências à ADR-003 Accepted, ADR-005 Proposed e Q-025.
-- 26/11/2026 — v0.6: acrescenta snapshot de testes versionados, execuções SQL comprovadas em Polyford, estado real de E2E e validação de anexos na PR #185, mantendo separadas as evidências integradas e as ainda em revisão.
+- 26/11/2026 — v0.6: harmoniza o estado das questões: Q-018 resolvida, Q-019 parcialmente aberta e Q-025 concluída; separa a decisão específica da ADR-005 da aprovação da stack; atualiza o limite de anexos para 10 MiB (10.485.760 bytes) e registra a situação de revisões/checks sem declarar testes funcionais executados.
+- 30/11/2026 — v0.7: reconcilia o inventário com a main após as PRs #178, #187, #185, #205 e #207; acrescenta estados independentes para RF/RNF, atualiza a evidência de PostgreSQL/RLS e explicita as lacunas de registros individuais e homologação.
 
+## 18. Snapshot de rastreabilidade e estados independentes — 30/11/2026
 
-## 18. Snapshot de implementação e execução — 26/11/2026
+Este complemento reconcilia o plano com o estado atual da `main`, sem alterar a baseline POLY-REQ-001 v0.5, os critérios de aceitação ou as decisões da FORD. As matrizes das seções 7 e 8 continuam sendo a referência detalhada dos critérios e casos; as tabelas abaixo acrescentam o estado independente de implementação, execução e aprovação.
 
-Este snapshot atualiza a rastreabilidade do plano com evidências verificadas no repositório e nos ambientes conectados. Não altera RFs, RNFs, critérios de aceite, regras de negócio ou o escopo das issues relacionadas.
+### 18.1 Matriz RF-001 a RF-023
 
-### 18.1 Inventário de testes versionado na main
+| Requisito e descrição oficial (resumo) | Critério(s) / caso(s) | Nível/tipo | Implementação | Execução | Aprovação | Dependência |
+|---|---|---|---|---|---|---|
+| RF-001 — Autenticar por nome de usuário e senha |  — CA-001.1;  — CA-001.2 e CA-001.3;  — CA-001.4; TC-E2E-001, TC-INT-001; TC-E2E-002, TC-SEC-001; TC-E2E-003 | Integração / E2E; E2E / Segurança; E2E | Implementado parcialmente — autenticação/sessão server-side (#105); login TI auditado está nesta PR #124, não na main. | Parcial — testes unitários/CI e browser login em PRs relacionadas; sem login TI real. | Não — aprovação integral do requisito não demonstrada. | #105, #124, #129 |
+| RF-002 — Aplicar permissões dos perfis Usuário e TI |  — CA-002.1 a CA-002.4; TC-SEC-002, TC-SEC-003, TC-SEC-004 | Segurança / Integração | Parcial — perfis/roles e autorização server-side; enforcement RLS de domínio integrado. | Parcial — testes unitários e cenários SQL/RLS específicos; sem cobertura E2E integral. | Não — aprovação integral do requisito não demonstrada. | #101, #105, #106 |
+| RF-003 — Criar e provisionar contas |  — CA-003.1 a CA-003.4;  — CA-003.5; TC-E2E-010, TC-INT-003, TC-SEC-005; TC-E2E-010 | Integração / E2E / Segurança; E2E | Parcial — reset de senha de identidade existente (#187); criação/provisionamento de identidade permanece pendente. | Parcial — testes unitários do reset; sem integração com identidade real. | Não — #104 permanece aberta. | #104, #119, ADR-004 |
+| RF-004 — Desativar e reativar contas, revogando sessões |  — CA-004.1 a CA-004.3; TC-INT-004, TC-E2E-011, TC-SEC-006 | Integração / E2E / Segurança | Parcial — sessão rejeita conta inativa; fluxo administrativo completo de desativação/reativação não comprovado. | Parcial — testes unitários de sessão; sem jornada completa de ciclo de vida. | Não. | #104, #105, #119 |
+| RF-005 — Criar, encerrar, desativar e reativar grupos |  — CA-005.1 a CA-005.3; TC-E2E-012, TC-SEC-007 | E2E / Segurança | Parcial — criação e edição do nome de grupo integradas (#178); encerramento/desativação/reativação fora dessa entrega. | Parcial — CI e SQL de grupo executados no escopo da PR #178. | Não — não equivale ao requisito integral. | #112, #178 |
+| RF-006 — Incluir e remover participantes de grupos |  — CA-006.1 a CA-006.3; TC-INT-005, TC-E2E-013, TC-SEC-008 | Integração / E2E / Segurança | Parcial — inclusão/remoção de participantes integrada (#207); revogação de links de download emitidos continua pendente. | Parcial — SQL membership e clean-install CI executados; não comprova revogação de signed URL. | Não — #113 continua aberta. | #113, #116, #207 |
+| RF-007 — Exibir conversas recentes |  — CA-007.1 a CA-007.3; TC-E2E-004 | E2E | Parcial — serviço/listagem de conversas recentes e testes existentes; jornada E2E completa não demonstrada. | Parcial — testes de serviço; E2E global pendente. | Não. | #107, #110, #111 |
+| RF-008 — Abrir, ler e consultar histórico de conversas |  — CA-008.1 a CA-008.3; TC-E2E-005, TC-SEC-009 | E2E / Segurança | Parcial — autorização/RLS e leitura básica; histórico paginado continua em PR #189 aberta. | Parcial — SQL RLS específico; sem E2E completo de histórico. | Não. | #101, #110, #111, #189 |
+| RF-009 — Enviar mensagens individuais e sincronizar após reconexão |  — CA-009.1 a CA-009.4; TC-E2E-006, TC-INT-006, TC-SEC-010 | Integração / E2E / Segurança | Não integrado integralmente à main — PR #188 foi encerrada sem merge; persistência/envio de mensagens não pode ser contado como entrega integrada. | Não demonstrado na main para jornada real de envio. | Não. | #109, #110, PR #188 |
+| RF-010 — Enviar mensagens em grupos |  — CA-010.1 a CA-010.3; TC-E2E-007, TC-INT-005, TC-SEC-008 | Integração / E2E / Segurança | Não demonstrado como fluxo completo de mensagens em grupo; depende do envio de mensagens e membership. | Não demonstrado em E2E. | Não. | #109, #113 |
+| RF-011 — Anexar, disponibilizar e baixar arquivos PDF/JPEG |  — CA-011.1 a CA-011.3;  — CA-011.4; TC-INT-007, TC-INT-015, TC-E2E-008, TC-E2E-021, TC-SEC-011, TC-SEC-021 a TC-SEC-023; TC-INT-007, TC-E2E-008 | Integração / E2E / Segurança; Integração / E2E | Parcial — bucket privado (#181) e upload PDF/JPEG (#185) integrados; download e revogação pendentes. | Parcial — testes unitários de validação, bucket SQL; sem download/scanner end-to-end. | Não. | #115, #116, #117, #113 |
+| RF-012 — Validar formatos, limites e condições de anexos |  — CA-012.1 a CA-012.3; TC-UNIT-003, TC-INT-007, TC-INT-015, TC-E2E-008 | Unitário / Integração / E2E | Parcial — validação de extensão/MIME/assinatura e limite do upload; scanner e demais regras completas pendentes. | Parcial — testes unitários de assinatura; sem cenário real de antimalware. | Não. | #115, #117 |
+| RF-013 — Selecionar JPEG existente sem captura/gravação e remover metadados |  — CA-013.1 a CA-013.3; TC-E2E-009 | E2E | Pendente — seleção exclusiva da galeria e remoção de EXIF/GPS não demonstradas. | Não demonstrado. | Não. | #117 |
+| RF-014 — Detectar automaticamente mensagens suspeitas por regras |  — CA-014.1 a CA-014.4; TC-UNIT-004, TC-INT-008 | Unitário / Integração | Pendente — detecção determinística e lista do TI ainda não implementadas. | Não executado. | Não. | #122 |
+| RF-015 — Gerar e administrar alertas de mensagens suspeitas |  — CA-015.1 a CA-015.3; TC-INT-009, TC-E2E-014 | Integração / E2E | Pendente — fila administrativa de alertas ainda não implementada. | Não executado. | Não. | #123 |
+| RF-016 — Consultar qualquer conversa pelo console TI |  — CA-016.1 a CA-016.4; TC-E2E-015, TC-INT-010, TC-SEC-012 | Integração / E2E / Segurança | Pendente — não há handler de consulta administrativa de conteúdo na main. Regra de produto está confirmada, sem justificativa ou segunda aprovação. | Não executado. | Não. | #121, #124, ADR-010 |
+| RF-017 — Restringir perfil Usuário a celular |  — CA-017.1 a CA-017.3; TC-COMP-001, TC-COMP-003 | Compatibilidade | Parcial — verificações de compatibilidade por dispositivo existem; matriz completa de homologação não concluída. | Parcial — testes automatizados de compatibilidade; matriz real pendente. | Não. | #106, #129 |
+| RF-018 — Restringir perfil TI a computador |  — CA-018.1 a CA-018.5; TC-COMP-002, TC-COMP-004 | Compatibilidade | Parcial — verificações de compatibilidade para TI existem; matriz completa de homologação não concluída. | Parcial — testes automatizados; matriz real pendente. | Não. | #106, #129 |
+| RF-019 — Registrar e exibir confirmação de leitura e mensagens não lidas |  — CA-019.1 a CA-019.4; TC-INT-011, TC-E2E-016, TC-SEC-017 | Integração / E2E / Segurança | Implementado no escopo da Issue #111/PR #205 (leitura, timestamps e não lidas). | Execução CI/testes da PR #205; não equivale a homologação transversal. | Parcial — issue relacionada encerrada; aceite global da baseline não demonstrado. | #111, #205 |
+| RF-020 — Permitir edição e exclusão administrativa de mensagens |  — CA-020.1 a CA-020.5; TC-INT-012, TC-E2E-017, TC-SEC-018 | Integração / E2E / Segurança | Pendente — handlers de edição/exclusão administrativa de mensagens não identificados. | Não executado em fluxo de aplicação. | Não. | #124 |
+| RF-021 — Exportar conversas pelo console TI |  — CA-021.1 a CA-021.4; TC-INT-013, TC-E2E-018, TC-SEC-019 | Integração / E2E / Segurança | Pendente — exportação de conversas não implementada na main. | Não executado. | Não. | #124 |
+| RF-022 — Registrar, consultar e gerenciar auditoria administrativa |  — CA-022.1 a CA-022.11; TC-INT-014, TC-E2E-019, TC-SEC-020 | Integração / E2E / Segurança | Parcial — tabelas/writers genérico e privilegiado integrados; grupos, membership e reset auditados; login TI está nesta PR #124, ainda não integrada. | Parcial — testes unitários e SQL específicos #101/#102/#112/#113; sem cobertura operacional completa. | Não — requisito integral ainda não aprovado. | #102, #124, #170, #173, #178, #187, #207 |
+| RF-023 — Exibir aviso de monitoramento no primeiro acesso |  — CA-023.1 a CA-023.3; TC-E2E-020 | E2E | Pendente — aviso de monitoramento no primeiro acesso não comprovado na main. | Não demonstrado. | Não. | #129 |
 
-No commit `424612a6847495cb7c487cc2e295e922c0c8f879`, a branch `main` contém 49 declarações de testes em cinco arquivos:
+### 18.2 Matriz RNF-001 a RNF-013
 
-| Arquivo | Casos encontrados | Natureza observada |
-|---|---:|---|
-| `tests/audit-events.test.mjs` | 7 | Testes unitários do writer/validação de eventos |
-| `tests/authorization.test.mjs` | 11 | Middleware isolado com Supabase simulado |
-| `tests/issue-93-a11y.test.mjs` | 13 | Verificações automatizadas dos artefatos de acessibilidade da Issue #93 |
-| `tests/privileged-audit.test.mjs` | 9 | Testes unitários de auditoria privilegiada |
-| `tests/supabase-session.test.mjs` | 9 | Testes de sessão com respostas HTTP simuladas |
-| **Total** | **49** | Inventário de código; não equivale a resultado de execução no commit main |
+| Requisito e descrição oficial (resumo) | Critério(s) / caso(s) | Nível/tipo | Implementação | Execução | Aprovação | Dependência |
+|---|---|---|---|---|---|---|
+| RNF-001 — Segurança / controle de acesso — Todas as funções e dados devem respeitar os perfis Usuário e TI. A autorização deve ser aplicada no servidor e no banco; ocultar controles na interface não é suficiente. Os administradores TI possuem poderes iguais, conforme decisão da FORD. | verificação oficial da seção 8; TC-SEC-002 a TC-SEC-010; cenários AUTH da #100 | TC-SEC, TC-SEC | Parcial — autorização server-side e RLS integradas para domínios cobertos. | Parcial — cenários SQL #101/#113 e testes unitários; não cobre todos os handlers. | Não — requisito transversal não aprovado integralmente. | #101, #105, #113 |
+| RNF-002 — Segurança / proteção de dados — Credenciais, mensagens, anexos e sessões devem ser protegidos em trânsito e em repouso. O modelo não utiliza criptografia ponta a ponta: o servidor mantém capacidade de acessar o conteúdo para análise automática e consulta administrativa. As chaves são administradas pelo servidor sob responsabilidade do TI da FORD, conforme os controles técnicos alinhados. Supabase e Vercel são provedores nomeados e expressamente aprovados pela TI e pela FORD na Q-025, concluída em 24/11/2026, para os serviços e o modelo de utilização registrados na arquitetura. Nenhum outro fornecedor, serviço externo ou subprocessador pode acessar, armazenar ou processar dados da FORD sem aprovação específica. | verificação oficial da seção 8; TC-SEC-015; relatório da #125 | TC-SEC | Parcial — decisões criptográficas e provedores definidos; evidências de todos os controles ainda pendentes. | Não há teste de segurança integral/homologação demonstrado. | Não. | #125, #130, ADR-010 |
+| RNF-003 — Segurança / credenciais e sessões — O acesso utiliza nome de usuário único definido pelo TI e senha criada pelo TI. Não há exigência de troca no primeiro acesso, expiração periódica ou MFA. A proteção, armazenamento, transmissão, recuperação, sessão e revogação de credenciais seguem os controles técnicos alinhados com Desenvolvimento. | verificação oficial da seção 8; TC-SEC-001, TC-SEC-016 | TC-SEC, TC-SEC | Parcial — login/sessão e reset de senha existente; provisionamento completo e validação real pendentes. | Parcial — testes unitários simulados; sem identidade real. | Não. | #104, #105, #119 |
+| RNF-004 — Segurança / auditabilidade — Operações administrativas devem gerar registros de auditoria. O catálogo inclui login administrativo; criação/alteração de usuários; desativação/reativação de contas; criação/encerramento de grupos; inclusão/remoção de participantes; consulta de conversas; consulta de alertas; download de anexos; alteração de configurações; exportação de conversas; edição e exclusão administrativa de mensagens. Somente TI consulta e gerencia os registros. Usuários não podem consultá-los, alterá-los ou excluí-los. Não há exclusão automática enquanto o sistema operar; exclusões autorizadas pelo TI seguem a política definida. | verificação oficial da seção 8; TC-INT-010, TC-INT-014, TC-SEC-012, TC-SEC-020 | TC-INT, TC-INT, TC-SEC, TC-SEC | Parcial — infraestrutura de auditoria e alguns callsites integrados; cobertura operacional incompleta. | Parcial — testes unitários e SQL de auditoria; login TI real pendente. | Não. | #102, #124 |
+| RNF-005 — Compatibilidade / dispositivos — Usuários utilizam somente celulares Android e iOS, nos navegadores móveis atuais Chrome e Safari. TI utiliza somente computadores, nos navegadores atuais Chrome, Edge e Firefox. Tablets não são permitidos. | verificação oficial da seção 8; TC-COMP-001, TC-COMP-002 | TC-COMP, TC-COMP | Parcial — controles e testes de compatibilidade versionados; matriz integral de dispositivos/navegadores não executada. | Parcial — testes automatizados; homologação #129 pendente. | Não. | #106, #129 |
+| RNF-006 — Usabilidade / experiência — A interface deve ser simples e fluida, com tela inicial do Usuário priorizando Conversas recentes, conforme a arquitetura da informação definida em POLY-UX-DEC-001. O produto é exclusivamente em português e utiliza provisoriamente Ford Blue `#00095B`, Ford Twilight `#00142E`, Ford Skyview `#066FEF`, branco `#FFFFFF` e neutros `#F0F0F0`/`#0F0F0F`. O Ford Oval só pode ser aplicado a partir de arquivo oficial autorizado. Indicadores de mensagens não lidas aparecem dentro do aplicativo; não há notificações push nem notificações do navegador. | verificação oficial da seção 8; TC-UX-001; protocolo/relatório da #94 | TC-UX | Parcial — artefatos de UX/protótipo e inspeções existem; usabilidade dos fluxos finais não concluída. | Parcial — testes do protótipo; sessões completas pendentes. | Não. | #94 |
+| RNF-007 — Desempenho — O Polychat deve atender às metas de desempenho definidas e alinhadas entre PO e Desenvolvimento. Em caso de conflito, a segurança prevalece sobre a velocidade. Os valores quantitativos e cenários de carga pertencem ao alinhamento/plano técnico do projeto e devem ser usados nos testes, sem substituição por estimativas desta especificação. | verificação oficial da seção 8; TC-PERF-001 | TC-PERF | Pendente — metas existem no alinhamento técnico; execução de carga não comprovada. | Não executado. | Não. | #129 |
+| RNF-008 — Capacidade / escalabilidade — A capacidade inicial contempla até 25 conexões simultâneas de usuários finais, além dos administradores TI. O volume esperado de mensagens e anexos é baixo/ocasional. Não há expansão prevista no escopo inicial. | verificação oficial da seção 8; TC-PERF-002 | TC-PERF | Pendente — capacidade de até 25 conexões simultâneas de usuários finais, além de TI; teste de carga não comprovado. | Não executado. | Não. | #129 |
+| RNF-009 — Disponibilidade / continuidade — Disponibilidade mensal de 99%; RPO de até 24 horas em desastre ou falha de infraestrutura; RTO de até 24 horas; backups diários de banco de dados e anexos, com retenção de 12 meses. A reconexão normal do usuário não está sujeita ao RPO: mensagens confirmadas pelo servidor devem ser persistidas e sincronizadas sem perda após reconexão. Após exclusão autorizada, os dados devem desaparecer dos backups ao término do ciclo de retenção das cópias; a evidência de descarte é registrada em auditoria. Manutenção programada fora do horário comercial, com aviso prévio. Operação e recuperação ficam sob responsabilidade do TI da FORD; suporte em horário comercial. | verificação oficial da seção 8; TC-REC-001 | TC-REC | Pendente — backup diário/12 meses, restauração, RPO/RTO até 24h não demonstrados operacionalmente. | Não executado; avaliação #130 registra lacunas. | Não. | #130 |
+| RNF-010 — Arquivos / segurança de anexos — São aceitos somente PDF e JPEG, até 10 MiB (10.485.760 bytes) por arquivo, conforme esclarecimento da unidade pelo PO em 26/11/2026 (`POLY-DATA-001 v0.5`, seção 11.2), e até 5 arquivos por mensagem. Limites individuais e totais são administrados pelo TI; não há limite por conversa. Todo arquivo deve passar por antimalware antes de ser disponibilizado. O scanner opera na infraestrutura da FORD; indisponibilidade ou resultado inconclusivo mantém o anexo bloqueado. PDF protegido por senha não é aceito. TI pode liberar arquivos; Usuários não podem contornar a análise. Links temporários duram até 5 minutos e devem ser revogados imediatamente quando o acesso é removido. Metadados de localização GPS das imagens devem ser removidos. | verificação oficial da seção 8; TC-UNIT-003, TC-INT-007, TC-INT-015, TC-E2E-008, TC-E2E-021, TC-SEC-011, TC-SEC-021 a TC-SEC-023 | TC-UNIT, TC-INT, TC-INT, TC-E, TC-E, TC-SEC, TC-SEC, TC-SEC | Parcial — bucket privado e upload/validação integrados; scanner interno, PDF protegido, EXIF/GPS, download e revogação pendentes. | Parcial — testes unitários/SQL de bucket; sem scanner/download E2E. | Não. | #115, #116, #117, #113 |
+| RNF-011 — Privacidade / monitoramento / tratamento de dados — A FORD definiu monitoramento de mensagens e consulta administrativa de conversas pelo TI, sem justificativa ou autorização prévia de outra pessoa. Os funcionários recebem aviso no primeiro acesso. O cliente indicou que os dados gerados no uso (usuário, mensagens, anexos, registros de acesso e auditoria) podem ser coletados. O TI é o canal operacional para solicitações de acesso, correção ou exclusão. Solicitações legais dirigidas à FORD ou a fornecedores de infraestrutura são tratadas pela FORD, que espera ser informada quando juridicamente permitido. A FORD informou não possuir política corporativa específica de privacidade para o programa, não prever participação do Jurídico e não considerar privacidade/LGPD prioridade do programa inicial. Essas declarações registram o posicionamento do cliente e não constituem dispensa de obrigações legais aplicáveis. | verificação oficial da seção 8; TC-SEC-012, TC-E2E-020 | TC-SEC, TC-E | Parcial — regras de privacidade/governança definidas; aviso e jornadas administrativas ainda incompletos. | Não executado de ponta a ponta. | Não. | #125, #129 |
+| RNF-012 — Acessibilidade — A FORD informou que não exige recursos, nível de conformidade ou compatibilidade específica com leitores de tela para este programa inicial. A ausência de requisito corporativo adicional não afasta obrigações legais aplicáveis. | verificação oficial da seção 8; TC-A11Y-001; evidências das #93/#129 | TC-A | Parcial — artefatos de acessibilidade e testes automatizados existem; homologação legal/corporativa integral pendente. | Parcial — testes da #93/#129; não é certificação. | Não. | #93, #129 |
+| RNF-013 — Arquitetura / infraestrutura / ambientes — Hospedagem e infraestrutura devem seguir a governança, os controles e as responsabilidades aprovados pela FORD, preferencialmente com localização no Brasil. Supabase e Vercel são provedores nomeados e expressamente aprovados pela TI e pela FORD na Q-025, concluída em 24/11/2026, para os serviços e o modelo de utilização registrados na arquitetura. Qualquer outro fornecedor, serviço externo ou subprocessador que acesse, armazene ou processe dados da FORD depende de aprovação específica. Bibliotecas e atualizações sem acesso aos dados são permitidas. Desenvolvimento, homologação e produção devem permanecer isolados. Credenciais, segredos, banco, armazenamento, antimalware, monitoramento e recuperação devem seguir as responsabilidades operacionais aprovadas pela FORD/TI. | verificação oficial da seção 8; TC-INT-001 a TC-INT-015; CI/deployment | TC-INT, TC-INT | Parcial — ADR-003 Accepted e Q-025 concluída; integração/configuração efetiva e homologação funcional não comprovadas integralmente. | Parcial — clean install e deploy Vercel em commits específicos; integração completa pendente. | Não. | ADR-003, ADR-005, #126, #130 |
 
-Os 11 casos de `authorization.test.mjs` continuam sendo evidência unitária simulada. Os demais arquivos ampliam a cobertura unitária e estática, mas não devem ser apresentados como E2E nem como substitutos de integração real com PostgreSQL, Auth ou Storage.
+**Interpretação dos estados:** `Implementado` descreve código integrado na `main`; `Executado` exige resultado verificável no commit/ambiente indicado; `Aprovado` exige aprovação formal no escopo correspondente. "Parcial" não pode ser convertido em "Sim" para o requisito integral. A aprovação de uma PR relacionada não aprova automaticamente todos os critérios do RF/RNF.
 
-### 18.2 Evidências de integração SQL já executadas
+### 18.3 Registro individual obrigatório por caso de teste
 
-Há quatro scripts SQL versionados na `main`:
+A matriz existente identifica casos, níveis, tipos e resultados esperados. Antes de registrar qualquer execução, cada caso deve ter um registro individual com os campos abaixo. Quando o fluxo, fixture ou ambiente ainda não existir, preencher como **Pendente**; não inventar dados ou resultados.
 
-- `supabase/tests/issue_101_rls.integration.sql`;
-- `supabase/tests/issue_101_direct_conversation_creation.sql`;
-- `supabase/tests/issue_102_audit_retention.integration.sql`;
-- `supabase/tests/issue_102_discard_retention.integration.sql`.
+| Campo | Conteúdo obrigatório |
+|---|---|
+| Identificação | ID do caso, RF/RNF e CA/regra relacionada |
+| Especificação | Nível e tipo de teste; pré-condições; perfil/identidade; fixture sintética e dados de teste |
+| Execução | Passos/comando/runner; resultado esperado e resultado observado |
+| Evidência | Commit SHA, branch, ambiente, data/hora, versão da aplicação, log/relatório/captura sanitizada e responsável |
+| Estados independentes | Especificado; implementado; executado; aprovado |
+| Dependência | Handler, migration, policy/RLS, serviço, ambiente, credencial autorizada ou aprovação externa necessária |
 
-As evidências documentais das Issues #101 e #102 registram execução no projeto Supabase de desenvolvimento Polyford, com identidades/dados sintéticos e transações revertidas:
+**Modelo de execução (a preencher somente após executar):**
 
-- #101: `issue_101_rls_persisted_policy_tests_passed`;
-- #101: `direct_conversation_visible_after_membership=true`;
-- #102: `issue_102_audit_and_hold_tests_passed`;
-- #102: `issue_102_discard_hold_and_audit_tests_passed`.
+| ID do caso | Commit/branch | Ambiente/data | Fixture sintética | Comando/procedimento | Resultado observado | Evidência | Executor | Implementado | Executado | Aprovado |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `TC-...` | Pendente | Pendente | Pendente | Pendente | Não executado | Pendente | Pendente | Não demonstrado | Não | Não |
 
-Referências: [evidências da #101](../security/issue-101-rls-evidence.md) e [evidências da #102](../security/issue-102-audit-retention-evidence.md).
+A documentação atual ainda não possui um registro individual completo para todos os casos com precondições, dados sintéticos, executor, commit e evidência. Portanto, a rastreabilidade documental está publicada, mas a rastreabilidade de execução permanece **parcial**.
 
-Essas execuções comprovam cenários específicos de RLS e auditoria no banco de desenvolvimento. Não comprovam a execução integral da matriz RF/RNF deste plano nem a existência de um projeto Supabase isolado e dedicado exclusivamente a testes. A cobertura restante deve continuar marcada conforme os casos efetivamente executados.
+### 18.4 Matriz AUTH da Issue #100
 
-### 18.3 Situação de E2E e disponibilidade funcional
+A Issue #126 solicita reutilizar AUTH-01 a AUTH-20. Esses identificadores permanecem na matriz original `docs/issue-100-matriz-autorizacao.md`; este plano não os duplica nem altera seu significado. A versão atual da matriz original também contém AUTH-21 a AUTH-28, que permanecem no documento de origem. A Issue #126 deve continuar referenciando AUTH-01..AUTH-20 conforme seu critério, além de consultar a matriz original vigente para não perder extensões posteriores.
 
-Na `main` consultada, a aplicação contém a página institucional, a página de login e rotas de API de sessão/autenticação. Não foram encontrados fluxos de interface implementados para conversas, grupos, envio de mensagens, anexos ou console administrativo TI.
+### 18.5 Stack, Q-025 e ADR-005
 
-Consequências para este plano:
+- ADR-003 permanece **Accepted**: Supabase + Vercel é a stack adotada.
+- Q-025 foi **concluída em 24/11/2026**, com aprovação da TI e da FORD para compatibilidade/modelo de utilização dos provedores nomeados, dentro dos limites e responsabilidades registrados.
+- ADR-005 permanece **Proposed** para sua decisão técnica específica sobre PostgreSQL/Supabase Database e respectivas evidências. Essa situação não reabre a Q-025 nem autoriza trocar a stack por inferência.
+- Os scripts SQL executados em PostgreSQL local descartável e as execuções documentadas em Polyford/Polyfordtest são evidências de cenários específicos; não representam homologação integral de todos os fluxos.
 
-- Os cenários E2E correspondentes a funcionalidades ainda inexistentes permanecem bloqueados por implementação.
-- Não se deve criar testes que simulem ou finjam a existência desses fluxos.
-- A PR #184 está aberta em Draft e vinculada à preparação de login/acessibilidade da #129; enquanto não integrada, não conta como cobertura E2E incorporada à `main` nem substitui os cenários da #128.
-- A #128 somente poderá avançar para a cobertura integral solicitada quando as jornadas reais por perfil estiverem disponíveis em Preview e houver fixtures isoladas.
+### 18.6 Cobertura de níveis e tipos
 
-### 18.4 Evidência adicional de validação de anexos em PR
+- **Unitários:** existem testes de autorização, sessão, credenciais, grupos, membership, auditoria e validação de anexos. Mocks demonstram apenas o módulo isolado.
+- **Integração PostgreSQL/RLS:** existem roteiros SQL versionados para #101, #102, #107, #112, #113 e #115. Cada execução deve apontar o ambiente real usado; clean-install local descartável não deve ser descrito como homologação Supabase hospedada.
+- **E2E/browser:** há artefatos browser para login e protótipo UX. Não há evidência de cobertura E2E completa para mensagens, grupos, download/scanner, alertas, exportação e administração.
+- **Segurança:** cenários de autorização/RLS e testes unitários estão disponíveis em escopos específicos; pentest ou aprovação de segurança integral não estão demonstrados.
+- **Compatibilidade:** código e testes de compatibilidade existem; execução completa da matriz de Android/iOS, Chrome/Safari móvel e Chrome/Edge/Firefox desktop continua pendente.
+- **Acessibilidade:** existem artefatos/testes nas Issues #93/#129; não declarar certificação ou nível de conformidade não exigido.
+- **Desempenho/capacidade:** metas aprovadas devem ser consumidas dos artefatos técnicos vigentes; não criar limites adicionais. Execução de carga permanece pendente.
+- **Recuperação/continuidade:** backup diário, retenção de 12 meses, restauração, RPO e RTO exigem evidências da #130; não marcar como aprovados pela existência de documentação.
 
-A [PR #185](https://github.com/Aluvioz/Polychat/pull/185), ainda aberta em Draft e dependente da infraestrutura da #181, adiciona dez testes unitários de assinatura PDF/JPEG.
+### 18.7 Dependências e critérios de saída
 
-No commit `608f162e5f67eb1f30fd6369fc169fc604681de8`, o workflow CI concluiu com:
+A execução por requisito depende da implementação real do handler/fluxo, migrations e policies aplicáveis, ambiente de teste autorizado, dados sintéticos, credenciais de teste, runner/CI e revisão competente. Casos de funcionalidades ainda ausentes permanecem **Especificados / Não implementados / Não executados / Não aprovados**.
 
-- `npm test`: 59 testes aprovados, zero falhas;
-- ESLint: aprovado;
-- TypeScript: aprovado;
-- build Next.js: aprovado;
-- smoke test: aprovado.
+A Issue #126 não está pronta para encerramento enquanto:
+1. os registros individuais dos casos não contiverem pré-condições, fixtures, resultados e evidências vinculadas a commit/ambiente;
+2. a execução real de PostgreSQL/RLS não cobrir os cenários restantes exigidos;
+3. as evidências E2E, segurança, compatibilidade, acessibilidade, desempenho e recuperação não forem produzidas quando os respectivos fluxos estiverem disponíveis;
+4. SQA e Tech Lead não registrarem revisão independente da versão atualizada.
 
-Esta evidência pertence ao head da PR #185, não à `main`. Ela não comprova upload real no Storage, scanner antimalware, download autorizado ou execução E2E.
-
-### 18.5 Pendências de validação preservadas
-
-Permanecem sem comprovação integral neste plano:
-
-- suíte E2E dos fluxos de conversas, grupos, anexos e administração TI;
-- execução da matriz completa de autorização em ambiente de teste isolado;
-- compatibilidade por todos os dispositivos/navegadores da baseline;
-- testes de desempenho/capacidade com metas aprovadas;
-- backup e restauração de banco e anexos, incluindo medição de RPO/RTO;
-- revisão independente de SQA e Tech Lead do próprio plano e das evidências correspondentes.
-
-A atualização não declara a Issue #126 concluída e não altera seus critérios originais. O plano continua distinguindo casos especificados, testes implementados, testes executados e testes aprovados.
