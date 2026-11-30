@@ -78,3 +78,6 @@ export function createAttachmentDownloadRouteHandlers({
 
   return { GET };
 }
+
+const handlers = createAttachmentDownloadRouteHandlers();
+export const GET = handlers.GET;
