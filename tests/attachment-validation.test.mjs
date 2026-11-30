@@ -5,8 +5,9 @@ import {
   MAX_ATTACHMENTS_PER_MESSAGE,
   validateAttachment,
 } from "../src/storage/attachment-validation.mjs";
+import { scanAttachment } from "../src/storage/antimalware-scanner.mjs";
 
-const pdf = new TextEncoder().encode("%PDF-1.7\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\ntrailer << /Root 1 0 R >>\\n%%EOF\\n");
+const pdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
 const jpeg = new Uint8Array([
   0xff,0xd8,
   0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46,0x00,0x01,0x01,0x00,0x00,0x01,0x00,0x01,0x00,0x00,
@@ -19,7 +20,7 @@ test("accepts structurally marked PDF with matching extension and MIME", () => {
   assert.equal(validateAttachment({filename:"document.pdf",mimeType:"application/pdf",bytes:pdf}).ok,true);
 });
 test("rejects password-protected/encrypted PDF", () => {
-  const encrypted = new TextEncoder().encode("%PDF-1.7\\n1 0 obj << /Type /Catalog >> endobj\\ntrailer << /Encrypt 2 0 R /Root 1 0 R >>\\n%%EOF");
+  const encrypted = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Encrypt 2 0 R /Root 1 0 R >>\n%%EOF");
   assert.equal(validateAttachment({filename:"locked.pdf",mimeType:"application/pdf",bytes:encrypted}).reason,"invalid_or_encrypted_pdf");
 });
 test("accepts structurally valid JPEG", () => {
@@ -43,8 +44,15 @@ test("rejects empty and oversized files", () => {
   assert.equal(validateAttachment({filename:"large.pdf",mimeType:"application/pdf",bytes:new Uint8Array(MAX_ATTACHMENT_BYTES+1)}).status,413);
 });
 test("strips path separators and control characters from filenames", () => {
-  assert.equal(validateAttachment({filename:"../../folder\\\\report.pdf\\u0000",mimeType:"application/pdf",bytes:pdf}).filename,"report.pdf");
+  assert.equal(validateAttachment({filename:"../../folder\\report.pdf\u0000",mimeType:"application/pdf",bytes:pdf}).filename,"report.pdf");
 });
 test("exports the five-attachments-per-message product limit", () => {
   assert.equal(MAX_ATTACHMENTS_PER_MESSAGE,5);
+});
+test("blocks the EICAR demonstration signature", async () => {
+  const result = await scanAttachment(new TextEncoder().encode("prefix X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H* suffix"));
+  assert.equal(result.status,"blocked");
+});
+test("keeps invalid scanner input inconclusive", async () => {
+  assert.equal((await scanAttachment(new Uint8Array())).status,"inconclusive");
 });
