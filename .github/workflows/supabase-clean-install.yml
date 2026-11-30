@@ -26,6 +26,7 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
 
       - name: Prepare isolated clean-install workspace
         shell: bash
@@ -248,5 +249,13 @@ jobs:
 
       - name: Stop disposable Supabase stack
         if: always()
-        working-directory: ${{ runner.temp }}/polychat-clean
-        run: supabase stop --no-backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          workspace="$RUNNER_TEMP/polychat-clean"
+          if [[ -f "$workspace/supabase/config.toml" ]]; then
+            cd "$workspace"
+            supabase stop --no-backup
+          else
+            echo "Supabase workspace was not initialized; nothing to stop."
+          fi
