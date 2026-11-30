@@ -43,7 +43,7 @@ test("authorizes metadata with the caller JWT before fetching the private object
   assert.match(calls[0].url, /\/rest\/v1\/attachments\?/);
   assert.equal(calls[0].options.headers.Authorization, "Bearer user-access-token");
   assert.equal(calls[0].options.cache, "no-store");
-  assert.equal(calls[1].url, `https://polyford.supabase.co/storage/v1/object/attachments/${messageId}%2F${objectName}`);
+  assert.equal(calls[1].url, `https://polyford.supabase.co/storage/v1/object/attachments/${messageId}/${objectName}`);
   assert.equal(calls[1].options.headers.apikey, "sb_secret_test");
   assert.equal(calls[1].options.redirect, "error");
   assert.equal(result.headers["Cache-Control"], "private, no-store");
