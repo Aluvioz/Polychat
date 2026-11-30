@@ -40,6 +40,13 @@ A branch parte de \`main\` (sem commits de PRs não merged) e mantém as Issues 
 - Tela de conversa recebeu seleção múltipla PDF/JPEG, status de análise, retry de upload e links de download protegidos.
 - No fluxo atual, o anexo é enviado após a persistência de uma mensagem de texto; envio de arquivo sem texto não foi habilitado porque exigiria alterar o contrato transacional do serviço de mensagens.
 
+### Viabilidade de áudio
+
+- Tecnicamente, o mesmo modelo privado de Storage e metadados por mensagem poderia suportar áudio no futuro.
+- A baseline aprovada nesta entrega permite somente PDF/JPEG; portanto áudio não foi habilitado, não foram adicionados MIME/codecs, limites de duração/tamanho ou player.
+- Para uma implementação posterior seriam necessárias decisões explícitas de PO/FORD sobre formatos, duração, tamanho, retenção, análise antimalware e experiência de reprodução.
+- Conclusão desta análise: viável em princípio, mas fora do escopo autorizado e não implementado.
+
 ## Migration
 
 \`20261130195000_issue_117_attachment_scan_and_release.sql\`:
