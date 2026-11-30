@@ -416,18 +416,51 @@ export default function ConversationHistoryPage() {
                           {message.attachments.map((attachment) => (
                             <li key={attachment.id}>
                               {attachment.scanStatus === "clean" || attachment.releasedAt ? (
-                                <div className="history-attachment-actions">
-                                  <span className="history-attachment-name">{attachment.filename}</span>
-                                  <a
-                                    href={"/api/attachments/" + attachment.id + "/download?inline=1"}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    Visualizar
-                                  </a>
-                                  <a href={"/api/attachments/" + attachment.id + "/download"} download={attachment.filename}>
-                                    Baixar
-                                  </a>
+                                <div className="history-attachment-card">
+                                  <div className="history-attachment-actions">
+                                    <span className="history-attachment-name">{attachment.filename}</span>
+                                    {attachment.mimeType === "image/jpeg" ? (
+                                      <a
+                                        href={"/api/attachments/" + attachment.id + "/download?inline=1"}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        Abrir imagem
+                                      </a>
+                                    ) : (
+                                      <a
+                                        href={"/api/attachments/" + attachment.id + "/download?inline=1"}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        Visualizar PDF
+                                      </a>
+                                    )}
+                                    <a
+                                      href={"/api/attachments/" + attachment.id + "/download"}
+                                      download={attachment.filename}
+                                    >
+                                      Baixar arquivo
+                                    </a>
+                                  </div>
+                                  {attachment.mimeType === "image/jpeg" ? (
+                                    <a
+                                      className="history-attachment-image-link"
+                                      href={"/api/attachments/" + attachment.id + "/download?inline=1"}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={"Abrir imagem " + attachment.filename}
+                                    >
+                                      <img
+                                        className="history-attachment-image"
+                                        src={"/api/attachments/" + attachment.id + "/download?inline=1"}
+                                        alt={"Pré-visualização de " + attachment.filename}
+                                        loading="lazy"
+                                        decoding="async"
+                                        referrerPolicy="no-referrer"
+                                      />
+                                    </a>
+                                  ) : null}
                                 </div>
                               ) : (
                                 <span>{attachment.filename} — {attachment.scanStatus === "blocked" ? "bloqueado" : "aguardando análise"}</span>
