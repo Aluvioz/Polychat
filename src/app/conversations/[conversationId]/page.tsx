@@ -473,7 +473,7 @@ export default function ConversationHistoryPage() {
                       return;
                     }
                     const invalid = incoming.find((file) => !/\.(pdf|jpe?g)$/i.test(file.name) ||
-                      !["application/pdf", "image/jpeg"].includes(file.type));
+                      (file.type !== "" && !["application/pdf", "image/jpeg"].includes(file.type)));
                     if (invalid) {
                       setSendStatus(`“${invalid.name}” não é PDF/JPEG válido para seleção.`);
                       return;
