@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#003478",
+  themeColor: "#00095B",
   width: "device-width",
   initialScale: 1
 };
@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body><a className="skip-link" href="#main-content">Pular para o conteúdo principal</a><div id="main-content" tabIndex={-1}>{children}</div></body>
     </html>
   );
 }

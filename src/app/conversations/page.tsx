@@ -75,7 +75,7 @@ export default function ConversationsPage() {
     <main className="conversations-shell">
       <header className="conversations-header">
         <Link className="conversations-brand" href="/" aria-label="Polychat início">
-          <span className="conversations-brand-mark">P</span><span>polychat</span>
+          <span>Polychat</span>
         </Link>
         <div className="conversations-account">
           <span>{user?.username ?? "Usuário"}</span>

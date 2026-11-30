@@ -1,13 +1,42 @@
 :root {
   color-scheme: light;
-  --ford-blue: #003478;
-  --ford-blue-deep: #001f4d;
-  --ford-blue-bright: #1769aa;
-  --ink: #10243e;
-  --muted: #64748b;
-  --line: #dce5ef;
-  --surface: #ffffff;
-  --page: #f4f7fb;
+  --pc-brand-700: #00095B;
+  --pc-brand-900: #00142E;
+  --pc-brand-600: #066FEF;
+  --pc-brand-050: #F0F0F0;
+  --pc-ink: #0F0F0F;
+  --pc-text-secondary: #475569;
+  --pc-text-muted: #64748B;
+  --pc-surface: #FFFFFF;
+  --pc-background: #F0F0F0;
+  --pc-border: #64748B;
+  --pc-success: #027A48;
+  --pc-error: #B42318;
+  --pc-warning-text: #854D0E;
+  --pc-warning-bg: #FEF9C3;
+  --pc-focus: #B45309;
+  --pc-disabled-bg: #E2E8F0;
+  --pc-disabled-ink: #475569;
+  --pc-space-1: 4px;
+  --pc-space-2: 8px;
+  --pc-space-3: 12px;
+  --pc-space-4: 16px;
+  --pc-space-6: 24px;
+  --pc-space-8: 32px;
+  --pc-space-12: 48px;
+  --pc-radius-sm: 6px;
+  --pc-radius-md: 10px;
+  --pc-radius-lg: 16px;
+  --pc-font: Arial, Helvetica, sans-serif;
+  --pc-line-height: 1.5;
+  --ford-blue: var(--pc-brand-700);
+  --ford-blue-deep: var(--pc-brand-900);
+  --ford-blue-bright: var(--pc-brand-600);
+  --ink: var(--pc-ink);
+  --muted: var(--pc-text-muted);
+  --line: var(--pc-border);
+  --surface: var(--pc-surface);
+  --page: var(--pc-background);
 }
 
 * {
@@ -22,7 +51,9 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--pc-font);
+  font-size: 16px;
+  line-height: var(--pc-line-height);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -113,7 +144,7 @@ h1 span {
 .hero-description {
   max-width: 510px;
   margin: 25px 0 0;
-  color: #53657b;
+  color: #475569;
   font-size: 16px;
   line-height: 1.8;
 }
@@ -125,9 +156,9 @@ h1 span {
   max-width: 510px;
   margin-top: 30px;
   padding: 16px 18px;
-  border: 1px solid #d9e6f4;
+  border: 1px solid #64748B;
   border-radius: 12px;
-  background: #edf4fb;
+  background: #F0F0F0;
 }
 
 .note-icon {
@@ -145,7 +176,7 @@ h1 span {
 
 .hero-note p {
   margin: 0;
-  color: #40566f;
+  color: #475569;
   font-size: 12px;
   line-height: 1.65;
 }
@@ -157,8 +188,7 @@ h1 span {
   overflow: hidden;
   place-items: center;
   border-radius: 22px;
-  background: linear-gradient(145deg, #06468d 0%, #00265d 62%, #001a42 100%);
-  box-shadow: 0 24px 60px #002d641f;
+  background: var(--pc-brand-900);
 }
 
 .hero-panel::before {
@@ -218,7 +248,7 @@ h1 span {
 
 .panel-caption {
   margin: 0;
-  color: #d4e3f5;
+  color: #FFFFFF;
   font-size: 12px;
 }
 
@@ -233,7 +263,7 @@ h1 span {
   justify-content: space-between;
   gap: 12px;
   margin-top: 14px;
-  color: #d4e3f5;
+  color: #FFFFFF;
   font-size: 10px;
   letter-spacing: 1.2px;
 }
@@ -400,7 +430,7 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: 0 22px 60px #002d6412;
+  
 }
 .login-brand {
   display: inline-flex;
@@ -444,7 +474,7 @@ h2 {
 .login-form label {
   margin-top: 8px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 .login-form input {
@@ -461,7 +491,7 @@ h2 {
 }
 
 .login-card :is(a, input, button):focus-visible {
-  outline: 3px solid var(--ford-blue-bright);
+  outline: 3px solid var(--pc-focus);
   outline-offset: 3px;
 }
 .login-form button {
@@ -481,8 +511,8 @@ h2 {
 }
 .login-error {
   margin: 6px 0 0;
-  color: #a32121;
-  font-size: 12px;
+  color: var(--pc-error);
+  font-size: 14px;
 }
 .login-footnote {
   margin: 22px 0 0;
@@ -632,7 +662,7 @@ h2 {
   height: 44px;
   place-items: center;
   border-radius: 50%;
-  background: #e8f0fa;
+  background: #F0F0F0;
   color: var(--ford-blue);
   font-size: 15px;
   font-weight: 800;
@@ -712,7 +742,7 @@ h2 {
   line-height: 1.7;
 }
 .conversations-state-error h2 {
-  color: #9f2424;
+  color: #B42318;
 }
 .conversations-state button {
   margin-top: 18px;
@@ -725,7 +755,7 @@ h2 {
 .conversations-spinner {
   width: 26px;
   height: 26px;
-  border: 3px solid #dce5ef;
+  border: 3px solid #64748B;
   border-top-color: var(--ford-blue);
   border-radius: 50%;
   animation: conversations-spin .8s linear infinite;
@@ -765,10 +795,10 @@ h2 {
 }
 .conversation-link:hover .conversation-item,
 .conversation-link:focus-visible .conversation-item {
-  background: #f7faff;
+  background: #F0F0F0;
 }
 .conversation-link:focus-visible {
-  outline: 2px solid var(--ford-blue-bright);
+  outline: 3px solid var(--pc-focus);
   outline-offset: -2px;
 }
 .history-content {
@@ -822,13 +852,13 @@ h2 {
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px 12px 12px 3px;
-  background: #f7f9fc;
+  background: #F0F0F0;
 }
 .history-message-own {
   align-self: flex-end;
-  border-color: #cbdcf0;
+  border-color: #64748B;
   border-radius: 12px 12px 3px 12px;
-  background: #edf4fb;
+  background: #F0F0F0;
 }
 .history-message-meta {
   display: flex;
@@ -862,7 +892,7 @@ h2 {
 }
 .history-inline-error {
   margin: 0;
-  color: #9f2424;
+  color: #B42318;
   font-size: 12px;
   text-align: center;
 }
@@ -884,13 +914,13 @@ h2 {
   display: grid; gap: 9px; padding: 18px; border: 1px solid var(--line);
   border-radius: 14px; background: var(--surface);
 }
-.directory-search label { color: var(--ink); font-size: 12px; font-weight: 700; }
+.directory-search label { color: var(--ink); font-size: 14px; font-weight: 700; }
 .directory-search-row { display: flex; gap: 9px; }
 .directory-search-row input {
   min-width: 0; min-height: 44px; flex: 1; padding: 0 12px;
   border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 13px;
 }
-.directory-search-row input:focus { outline: 2px solid #1769aa44; border-color: var(--ford-blue-bright); }
+.directory-search-row input:focus-visible { outline: 3px solid var(--pc-focus); outline-offset: 3px; border-color: var(--pc-focus); }
 .directory-search-row button, .directory-results button {
   min-height: 44px; padding: 0 15px; border: 0; border-radius: 8px;
   background: var(--ford-blue); color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
@@ -906,11 +936,53 @@ h2 {
 }
 .directory-results li:last-child { border-bottom: 0; }
 .directory-results button { min-height: 36px; }
-.directory-error { margin: 14px 0 0; color: #9f2424; font-size: 12px; }
+.directory-error { margin: 14px 0 0; color: var(--pc-error); font-size: 14px; }
 .conversations-state .conversation-new-link { margin-top: 18px; }
 @media (max-width: 520px) {
   .conversations-heading { flex-wrap: wrap; }
   .conversation-actions { width: 100%; justify-content: flex-start; }
   .directory-search-row { flex-direction: column; }
   .directory-search-row button { width: 100%; }
+}
+
+
+/* Runtime alignment with the provisional UX/UI tokens (Q-019 / Design System v0.1). */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--pc-focus);
+  outline-offset: 3px;
+}
+:where(button, input, select, textarea) { font: inherit; }
+button { min-height: 44px; }
+button:disabled, input:disabled, select:disabled, textarea:disabled {
+  background-color: var(--pc-disabled-bg);
+  color: var(--pc-disabled-ink);
+  cursor: not-allowed;
+}
+.login-error, .directory-error, .history-inline-error { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.skip-link {
+  position: absolute; z-index: 1000; top: -100px; left: 12px;
+  padding: 12px 16px; border: 3px solid var(--pc-focus);
+  border-radius: var(--pc-radius-sm); background: var(--pc-surface);
+  color: var(--pc-brand-700); font-weight: 700;
+}
+.skip-link:focus { top: 12px; }
+
+
+/* Preserve the 44px minimum target size in compact conversation controls. */
+.conversations-logout,
+.conversations-refresh,
+.conversations-state button,
+.history-older,
+.conversation-new-link,
+.directory-search-row button,
+.directory-results button {
+  min-height: 44px;
 }
