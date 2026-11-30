@@ -79,6 +79,19 @@ alter table public.attachments
   add constraint attachments_storage_reference_scope_check
   check (storage_reference like message_id::text || '/%');
 
+
+alter table public.attachments
+  drop constraint if exists attachments_size_bytes_check;
+alter table public.attachments
+  add constraint attachments_size_bytes_check
+  check (size_bytes between 1 and 10485760);
+
+alter table public.attachments
+  drop constraint if exists attachments_mime_type_check;
+alter table public.attachments
+  add constraint attachments_mime_type_check
+  check (mime_type in ('application/pdf', 'image/jpeg'));
+
 -- Serialize capacity/quota checks to prevent concurrent uploads from exceeding
 -- configured limits. The existing message-count trigger separately enforces 5.
 create or replace function public.enforce_attachment_storage_limits()
