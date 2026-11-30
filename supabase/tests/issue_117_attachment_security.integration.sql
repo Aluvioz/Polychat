@@ -1,5 +1,5 @@
 -- Issue #117: non-destructive checks for the attachment security schema.
-do $$
+do $issue_117$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -57,4 +57,4 @@ begin
 
 
 end;
-$;
+$issue_117$;
