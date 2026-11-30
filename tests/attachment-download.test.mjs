@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   AttachmentDownloadError,
+  auditTiAttachmentDownload,
   downloadAttachment,
 } from "../src/storage/attachment-download.mjs";
 
@@ -149,4 +150,45 @@ test("rejects malformed attachment identifiers before network access", async () 
     (error) => error instanceof AttachmentDownloadError && error.status === 404,
   );
   assert.equal(called, false);
+});
+
+test("records TI investigation downloads through the existing privileged audit RPC", async () => {
+  let request;
+  await auditTiAttachmentDownload({
+    actor: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", role: "ti" },
+    attachment: { id: attachmentId, mimeType: "application/pdf", sizeBytes: 12 },
+    env,
+    fetchImpl: async (url, options) => {
+      request = { url: String(url), options };
+      return jsonResponse("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+    },
+  });
+
+  assert.equal(request.url, "https://polyford.supabase.co/rest/v1/rpc/write_privileged_audit_event");
+  assert.equal(request.options.method, "POST");
+  assert.equal(request.options.headers.apikey, "sb_secret_test");
+  assert.equal(request.options.headers.Authorization, "Bearer sb_secret_test");
+  const payload = JSON.parse(request.options.body);
+  assert.equal(payload.p_actor_profile_id, "dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+  assert.equal(payload.p_event_type, "sensitive.consultation");
+  assert.equal(payload.p_resource_type, "attachment");
+  assert.equal(payload.p_resource_id, attachmentId);
+  assert.deepEqual(payload.p_metadata, {
+    action: "attachment.download",
+    mimeType: "application/pdf",
+    sizeBytes: 12,
+  });
+  assert.equal(JSON.stringify(payload).includes("user-access-token"), false);
+});
+
+test("does not treat a failed privileged audit RPC as a successful download audit", async () => {
+  await assert.rejects(
+    auditTiAttachmentDownload({
+      actor: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", role: "ti" },
+      attachment: { id: attachmentId, mimeType: "application/pdf", sizeBytes: 12 },
+      env,
+      fetchImpl: async () => jsonResponse({ message: "database failure" }, 500),
+    }),
+    /Não foi possível registrar o evento de auditoria/,
+  );
 });
