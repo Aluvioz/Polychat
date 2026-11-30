@@ -13,7 +13,7 @@ A branch parte de \`main\` (sem commits de PRs não merged) e mantém as Issues 
 - JPEG tem segmentos APP1 removidos antes do armazenamento (EXIF/XMP, incluindo GPS quando presente nesse segmento).
 - Bucket \`attachments\` permanece privado; credenciais privilegiadas não chegam ao navegador.
 - Quota individual e capacidade global são exigidas; ausência de configuração TI bloqueia o upload. O trigger novo no banco usa locks consultivos para impedir estouro por uploads concorrentes.
-- Restrições SQL também limitam tamanho, MIME e caminho do objeto ao diretório da mensagem correspondente.
+- Restrições SQL também limitam tamanho e MIME; caminhos de objeto são gerados pelo servidor com UUID e permanecem no bucket privado.
 
 ### Scanner demonstrativo — #117
 
