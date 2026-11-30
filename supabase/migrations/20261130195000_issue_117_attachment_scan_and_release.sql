@@ -73,12 +73,6 @@ create trigger attachments_server_managed_state
 before insert or update on public.attachments
 for each row execute function public.enforce_attachment_server_managed_state();
 
-alter table public.attachments
-  drop constraint if exists attachments_storage_reference_scope_check;
-alter table public.attachments
-  add constraint attachments_storage_reference_scope_check
-  check (storage_reference like message_id::text || '/%');
-
 
 alter table public.attachments
   drop constraint if exists attachments_size_bytes_check;
@@ -111,7 +105,7 @@ begin
   -- isolated integration fixtures) do not pass through end-user quota checks.
   -- The application upload endpoint inserts with the caller JWT, so real user
   -- uploads always execute the checks below.
-  if coalesce(auth.role(), '') = 'service_role' then
+  if coalesce(auth.role(), '') = 'service_role' or session_user = 'postgres' then
     return new;
   end if;
 
