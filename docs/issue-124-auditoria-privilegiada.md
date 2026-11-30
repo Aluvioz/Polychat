@@ -28,9 +28,9 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 
 | Operação | Handler/fluxo existente | Evento | Estrutura | Instrumentação e atomicidade | Teste/evidência | Situação e dependência |
 |---|---|---|---|---|---|---|
-| Login TI bem-sucedido | `POST /api/auth/login` nesta branch | `admin.login.succeeded` | `privileged_action_audit` | Writer chamado antes da emissão dos cookies; ator vem do perfil retornado pela autenticação server-side | Testes unitários; SQL PostgreSQL #124 12/12 no Polyford de desenvolvimento; workflow clean-install #46528636029 em execução para validar login TI HTTP real | Implementado nesta branch; homologação hospedada e resultado do workflow ainda pendentes |
+| Login TI bem-sucedido | `POST /api/auth/login` nesta branch | `admin.login.succeeded` | `privileged_action_audit` | Writer chamado antes da emissão dos cookies; ator vem do perfil retornado pela autenticação server-side | Testes unitários; SQL PostgreSQL #124 12/12 no Polyford dev; clean-install #46528636029 success: login TI HTTP local, evento persistido, cookies seguros e bundle sem segredo privilegiado | Implementado e validado em Supabase local descartável; homologação hospedada continua pendente |
 | Falha de login de TI conhecido | `POST /api/auth/login` + callback em `loginWithUsername` nesta branch | `admin.login.failed` | `privileged_action_audit` | Para tentativa sem sessão validada, ator é `null`; falha de persistência retorna erro genérico e não concede sessão | Testes unitários para TI conhecido, usuário comum e falha do writer | Implementado nesta branch; não inventar eventos para falha de usuário comum |
-| Pesquisa de auditoria | `GET /api/admin/audit` nesta branch | Não gera evento de consulta por si só | Lê `privileged_action_audit` | TI ativo e compatibilidade de dispositivo validados server-side; paginação/filtros; `Cache-Control: no-store` | Testes unitários de filtros, paginação e falhas; workflow #46528636029 inclui pesquisa real com cookie TI e negação para Usuário, ainda em execução | Implementado nesta branch; validação E2E do endpoint pendente do workflow e revisão |
+| Pesquisa de auditoria | `GET /api/admin/audit` nesta branch | Não gera evento de consulta por si só | Lê `privileged_action_audit` | TI ativo e compatibilidade de dispositivo validados server-side; paginação/filtros; `Cache-Control: no-store` | Testes unitários; workflow #46528636029 success: Usuário recebeu 403; TI ativo consultou com cookie e recebeu 200 contendo o evento de login, com `Cache-Control: no-store` | Implementado e validado em Supabase local descartável; homologação hospedada e revisão independentes pendentes |
 | Criação de conta | Nenhum handler de criação de identidade encontrado na `main` | `account.created` | Privilegiada, conforme catálogo | Não há operação para instrumentar | Não há teste de fluxo | Pendente; Issue #104 depende da decisão técnica de provisionamento/identidade |
 | Listagem/pesquisa de contas TI | `GET /api/ti/users` (`src/admin/user-admin.mjs`) | Nenhum evento de listagem explicitamente estabelecido na baseline; não inventar `sensitive.consultation` sem confirmação | Não há callsite de auditoria identificado | Handler exige TI ativo e dispositivo compatível; chave privilegiada usada somente server-side; retorna metadados de perfil, sem credenciais | `tests/user-admin.test.mjs` usa `fetchImpl` simulado; não comprova RLS/integração real | Handler implementado; classificação/auditoria da consulta precisa de decisão documental, sem criar evento por suposição |
 | Alteração de conta — reset de senha | `POST /api/ti/users/{profileId}/password` (PR #187) | `account.updated`, metadata `operation=password_reset` | `privileged_action_audit` | Auth Admin API e gravação de auditoria são chamadas separadas; não afirmar atomicidade distribuída. Falha de auditoria após reset exige reconciliação | Testes unitários registrados na PR #187; sem integração com identidade real | Parcialmente implementado; Issue #104 permanece aberta para provisionamento |
@@ -110,3 +110,22 @@ A consulta imediatamente posterior confirmou **zero** usuários Auth sintéticos
 A primeira execução após incluir o script (#46528370011) falhou na etapa `Set up Supabase CLI`: `supabase/setup-cli@v1` não conseguiu resolver `latest` devido a `rate limit exceeded` na API do GitHub. A stack local nem chegou a ser inicializada, os testes SQL não foram executados e a limpeza falhou apenas porque o workspace não existia.
 
 Correção aplicada no commit `399612d14a803e4f85a5d70b93461eef21c72cee`: fornecer `${{ github.token }}` ao setup-cli e tornar a limpeza condicional à existência de `supabase/config.toml`. A nova execução #46528636029 estava em andamento na última consulta; nenhum resultado positivo é atribuído a ela até sua conclusão.
+
+
+### Resultado final do workflow clean-install — 30/11/2026
+
+A execução #46528636029 concluiu com **success** no commit de código `399612d14a803e4f85a5d70b93461eef21c72cee`. O workflow:
+
+- iniciou stack Supabase local descartável;
+- aplicou as 25 migrations da branch em banco vazio;
+- executou os scripts de integração disponíveis (#112, #113, #124, #107) e os roteiros obrigatórios #101/#102;
+- confirmou a correspondência do histórico local de migrations (25 arquivos / 25 entradas);
+- executou build Next.js e verificou 19 arquivos estáticos sem a chave server-side exata;
+- validou login HTTP de Usuário, rejeição genérica para senha incorreta/conta desconhecida e bloqueio do Usuário na rota de auditoria (403);
+- validou login HTTP TI, cookies `HttpOnly`/`Secure`/`SameSite=Lax`, persistência de `admin.login.succeeded`, pesquisa `GET /api/admin/audit` com resposta 200 e presença do evento;
+- validou falha de senha de TI conhecido com `admin.login.failed` sem atribuir ator não autenticado;
+- encerrou a stack local com sucesso.
+
+O CI #46528636004 e #46528636006 também concluiu com success; o status Vercel do commit `399612d` retornou success. A execução UX/browser #46528635979 ainda estava em andamento na última consulta.
+
+**Limite:** esses testes são integração real com Supabase/PostgreSQL local descartável e HTTP local. Não equivalem a homologação do deployment Vercel ou login em Polyford hospedado, nem cobrem operações administrativas sem handlers. A PR permanece Draft para revisão independente.
