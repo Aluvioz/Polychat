@@ -7,6 +7,14 @@ import { useParams, useRouter } from "next/navigation";
 import RealtimeConversationSync from "@/components/RealtimeConversationSync";
 
 type SessionUser = { id: string; username: string; role: "user" | "ti" };
+type Attachment = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  scanStatus: string;
+  releasedAt: string | null;
+};
 type Message = {
   id: string;
   body: string | null;
@@ -14,6 +22,7 @@ type Message = {
   createdAt: string;
   editedAt: string | null;
   deletedAt: string | null;
+  attachments?: Attachment[];
 };
 type Cursor = { createdAt: string; messageId: string };
 type PendingMessage = { body: string; clientMessageId: string };
@@ -46,6 +55,8 @@ export default function ConversationHistoryPage() {
   const [pendingMessage, setPendingMessage] = useState<PendingMessage | null>(null);
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [attachmentMessageId, setAttachmentMessageId] = useState<string | null>(null);
 
   const handleRealtimeMessage = useCallback((message: Message) => {
     setMessages((current) => {
@@ -190,7 +201,7 @@ export default function ConversationHistoryPage() {
   }
 
 
-  const transmitMessage = useCallback(async (pending: PendingMessage) => {
+  const transmitMessage = useCallback(async (pending: PendingMessage): Promise<string | null> => {
     try {
       const response = await fetch(`/api/conversations/${conversationId}/messages`, {
         method: "POST",
@@ -201,7 +212,7 @@ export default function ConversationHistoryPage() {
       const data = await response.json().catch(() => null);
       if (response.status === 401) {
         router.replace("/login");
-        return false;
+        return null;
       }
       if (response.ok && data?.message) {
         setMessages((current) => current.some((item) => item.id === data.message.id)
@@ -209,42 +220,121 @@ export default function ConversationHistoryPage() {
           : [...current, data.message as Message]);
         setPendingMessage(null);
         setSendStatus(data.duplicate ? "Mensagem já havia sido confirmada." : "Mensagem enviada.");
-        return true;
+        return String(data.message.id);
       }
       if (response.status >= 500) {
         setSendStatus("Envio ainda não confirmado. A mensagem será reenviada quando a conexão voltar.");
-        return false;
+        return null;
       }
       setPendingMessage(null);
       setSendStatus(data?.error ?? "Não foi possível enviar a mensagem.");
-      return false;
+      return null;
     } catch {
       setSendStatus("Sem conexão. A mensagem ficará pendente e será reenviada automaticamente.");
-      return false;
+      return null;
     }
   }, [conversationId, router]);
+
+  const uploadAttachments = useCallback(async (messageId: string, files: File[]) => {
+    const failed: File[] = [];
+    for (const file of files) {
+      const form = new FormData();
+      form.append("messageId", messageId);
+      form.append("file", file);
+      try {
+        const response = await fetch("/api/attachments/upload", {
+          method: "POST",
+          body: form,
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.attachment) {
+          failed.push(file);
+          setSendStatus(data?.error ?? "Não foi possível enviar o anexo.");
+          continue;
+        }
+        const attachment: Attachment = {
+          id: data.attachment.id,
+          filename: data.attachment.filename,
+          mimeType: data.attachment.mimeType,
+          sizeBytes: data.attachment.sizeBytes,
+          scanStatus: data.attachment.scanStatus,
+          releasedAt: null,
+        };
+        setMessages((current) => current.map((message) =>
+          message.id === messageId
+            ? { ...message, attachments: [...(message.attachments ?? []), attachment] }
+            : message,
+        ));
+      } catch {
+        failed.push(file);
+        setSendStatus("Falha de conexão ao enviar um anexo. Você pode tentar novamente.");
+      }
+    }
+    if (failed.length === 0) {
+      setSendStatus("Mensagem e anexos enviados. A disponibilidade depende do resultado da análise.");
+    }
+    return failed;
+  }, []);
+
+  const retryPendingMessage = useCallback(async () => {
+    if (!pendingMessage || sending) return;
+    setSending(true);
+    const messageId = await transmitMessage(pendingMessage);
+    if (messageId && selectedFiles.length > 0) {
+      setAttachmentMessageId(messageId);
+      const failed = await uploadAttachments(messageId, selectedFiles);
+      setSelectedFiles(failed);
+    }
+    setSending(false);
+  }, [pendingMessage, sending, selectedFiles, transmitMessage, uploadAttachments]);
+
+  const retryAttachments = useCallback(async () => {
+    if (!attachmentMessageId || selectedFiles.length === 0 || sending) return;
+    setSending(true);
+    const failed = await uploadAttachments(attachmentMessageId, selectedFiles);
+    setSelectedFiles(failed);
+    setSending(false);
+  }, [attachmentMessageId, selectedFiles, sending, uploadAttachments]);
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || sending || pendingMessage) return;
+    if (sending || pendingMessage) return;
+    if (selectedFiles.length > 0 && !body) {
+      setSendStatus("Escreva uma mensagem para acompanhar os anexos.");
+      return;
+    }
+    if (!body) return;
+    if (selectedFiles.length > 5) {
+      setSendStatus("Cada mensagem aceita no máximo 5 anexos.");
+      return;
+    }
+    if (selectedFiles.some((file) => file.size > 10 * 1024 * 1024)) {
+      setSendStatus("Cada arquivo deve ter no máximo 10 MB.");
+      return;
+    }
     const pending = { body, clientMessageId: crypto.randomUUID() };
     setDraft("");
     setPendingMessage(pending);
     setSending(true);
-    await transmitMessage(pending);
+    const messageId = await transmitMessage(pending);
+    if (messageId && selectedFiles.length > 0) {
+      setAttachmentMessageId(messageId);
+      const failed = await uploadAttachments(messageId, selectedFiles);
+      setSelectedFiles(failed);
+    }
     setSending(false);
   }
 
   useEffect(() => {
     if (!pendingMessage) return;
     const retryWhenOnline = () => {
-      setSending(true);
-      void transmitMessage(pendingMessage).finally(() => setSending(false));
+      void retryPendingMessage();
     };
     window.addEventListener("online", retryWhenOnline);
     return () => window.removeEventListener("online", retryWhenOnline);
-  }, [pendingMessage, transmitMessage]);
+  }, [pendingMessage, retryPendingMessage]);
 
   return (
     <main className="conversations-shell">
@@ -313,6 +403,21 @@ export default function ConversationHistoryPage() {
                         <time dateTime={message.createdAt}>{formatMessageDate(message.createdAt)}</time>
                       </div>
                       <p>{message.deletedAt ? "Mensagem removida" : message.body ?? "Anexo"}</p>
+                      {message.attachments?.length ? (
+                        <ul aria-label="Anexos da mensagem">
+                          {message.attachments.map((attachment) => (
+                            <li key={attachment.id}>
+                              {attachment.scanStatus === "clean" || attachment.releasedAt ? (
+                                <a href={"/api/attachments/" + attachment.id + "/download"}>
+                                  {attachment.filename}
+                                </a>
+                              ) : (
+                                <span>{attachment.filename} — {attachment.scanStatus === "blocked" ? "bloqueado" : "aguardando análise"}</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {message.editedAt && !message.deletedAt ? <small>Mensagem editada</small> : null}
                       {own && (readReceipts[message.id]?.length ?? 0) > 0 ? (
                         <small className="history-message-read">
@@ -336,18 +441,39 @@ export default function ConversationHistoryPage() {
                 disabled={sending || Boolean(pendingMessage)}
                 style={{ flex: 1, resize: "vertical", border: "1px solid #cbd5e1", borderRadius: 8, padding: 12, font: "inherit" }}
               />
-              <button type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
-                {sending ? "Enviando..." : "Enviar"}
-              </button>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <label htmlFor="attachment-files" style={{ fontSize: 13, fontWeight: 600 }}>
+                  Anexar PDF/JPEG (até 5 arquivos)
+                </label>
+                <input
+                  key={selectedFiles.length}
+                  id="attachment-files"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg"
+                  multiple
+                  onChange={(event) => setSelectedFiles(Array.from(event.target.files ?? []))}
+                  disabled={sending || Boolean(pendingMessage)}
+                />
+                {selectedFiles.length > 0 ? (
+                  <small>{selectedFiles.map((file) => file.name).join(" · ")}</small>
+                ) : null}
+                <button type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
+                  {sending ? "Enviando..." : "Enviar"}
+                </button>
+              </div>
             </form>
             {pendingMessage ? (
               <div role="status" aria-live="polite">
                 <p>Mensagem pendente de confirmação. A tentativa será repetida com o mesmo identificador quando a conexão voltar.</p>
-                <button type="button" disabled={sending} onClick={() => {
-                  setSending(true);
-                  void transmitMessage(pendingMessage).finally(() => setSending(false));
-                }}>Tentar novamente</button>
+                <button type="button" disabled={sending} onClick={() => void retryPendingMessage()}>
+                  Tentar novamente
+                </button>
               </div>
+            ) : null}
+            {selectedFiles.length > 0 && attachmentMessageId && !pendingMessage ? (
+              <button type="button" disabled={sending} onClick={() => void retryAttachments()}>
+                Tentar anexos novamente
+              </button>
             ) : null}
             {sendStatus ? <p role="status" aria-live="polite">{sendStatus}</p> : null}
           </div>
