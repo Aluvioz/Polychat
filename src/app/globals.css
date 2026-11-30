@@ -920,7 +920,7 @@ h2 {
   min-width: 0; min-height: 44px; flex: 1; padding: 0 12px;
   border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 13px;
 }
-.directory-search-row input:focus { outline: 2px solid #066FEF44; border-color: var(--ford-blue-bright); }
+.directory-search-row input:focus-visible { outline: 3px solid var(--pc-focus); outline-offset: 3px; border-color: var(--pc-focus); }
 .directory-search-row button, .directory-results button {
   min-height: 44px; padding: 0 15px; border: 0; border-radius: 8px;
   background: var(--ford-blue); color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
