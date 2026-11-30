@@ -41,6 +41,7 @@ jobs:
           integration_tests=(
             supabase/tests/issue_112_group_admin.integration.sql
             supabase/tests/issue_113_membership.integration.sql
+            supabase/tests/issue_124_privileged_audit.integration.sql
             supabase/tests/issue_107_direct_conversation_rpc.integration.sql
             supabase/tests/issue_107_active_profile_search.integration.sql
             supabase/tests/issue_107_recent_conversations.integration.sql
@@ -88,6 +89,7 @@ jobs:
           integration_tests=(
             supabase/tests/issue_112_group_admin.integration.sql
             supabase/tests/issue_113_membership.integration.sql
+            supabase/tests/issue_124_privileged_audit.integration.sql
             supabase/tests/issue_107_direct_conversation_rpc.integration.sql
             supabase/tests/issue_107_active_profile_search.integration.sql
             supabase/tests/issue_107_recent_conversations.integration.sql
