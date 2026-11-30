@@ -10,10 +10,10 @@ const MIME_BY_EXTENSION = Object.freeze({
 function safeFilename(value) {
   if (typeof value !== "string") return "";
   return value
-    .replace(/\\\\/g, "/")
+    .replace(/\\/g, "/")
     .split("/")
     .pop()
-    .replace(/[\\u0000-\\u001f\\u007f]/g, "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
     .trim();
 }
 
@@ -23,11 +23,10 @@ function hasPdfSignature(bytes) {
   if (!header.startsWith("%PDF-")) return false;
   const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 2048)));
   if (!tail.includes("%%EOF")) return false;
-  // Encrypted PDFs require a password-capable parser and are rejected by policy.
   const documentText = new TextDecoder("latin1").decode(bytes);
-  if (/\\/Encrypt\\b/.test(documentText)) return false;
-  return /\\b\\d+\\s+\\d+\\s+obj\\b/.test(documentText) &&
-    /\\btrailer\\b|\\/Root\\b/.test(documentText);
+  if (/\/Encrypt\b/.test(documentText)) return false;
+  return /\b\d+\s+\d+\s+obj\b/.test(documentText) &&
+    /\btrailer\b|\/Root\b/.test(documentText);
 }
 
 function stripJpegExif(bytes) {
@@ -35,7 +34,6 @@ function stripJpegExif(bytes) {
   const output = [0xff, 0xd8];
   let offset = 2;
   let sawFrame = false;
-  let sawScan = false;
 
   while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) return null;
@@ -45,9 +43,7 @@ function stripJpegExif(bytes) {
     const marker = bytes[offset++];
     if (marker === 0xd9) {
       output.push(0xff, 0xd9);
-      return sawFrame && sawScan && offset === bytes.length
-        ? new Uint8Array(output)
-        : null;
+      return null;
     }
     if (marker === 0xda) {
       if (offset + 2 > bytes.length) return null;
@@ -58,10 +54,8 @@ function stripJpegExif(bytes) {
       const end = bytes.length - 2;
       if (end < offset || bytes[end] !== 0xff || bytes[end + 1] !== 0xd9) return null;
       output.push(...bytes.subarray(offset, bytes.length));
-      sawScan = true;
       return sawFrame ? new Uint8Array(output) : null;
     }
-    // Standalone markers have no length field.
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
       output.push(0xff, marker);
       continue;
@@ -70,7 +64,7 @@ function stripJpegExif(bytes) {
     const length = (bytes[offset] << 8) | bytes[offset + 1];
     if (length < 2 || offset + length > bytes.length) return null;
     const segment = bytes.subarray(markerStart, offset + length);
-    if (marker !== 0xe1) output.push(...segment); // Drop APP1 (EXIF/XMP) metadata.
+    if (marker !== 0xe1) output.push(...segment);
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       sawFrame = true;
     }
@@ -79,10 +73,6 @@ function stripJpegExif(bytes) {
   return null;
 }
 
-/**
- * Checks the declared type and basic container structure. JPEG APP1 metadata is
- * removed before persistence. This is not a general-purpose PDF/JPEG decoder.
- */
 export function validateAttachment({ filename, mimeType, bytes }) {
   const normalizedFilename = safeFilename(filename);
   if (!normalizedFilename || !(bytes instanceof Uint8Array)) {
