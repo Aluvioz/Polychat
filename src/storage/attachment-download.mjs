@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import { recordPrivilegedAuditEvent } from "../audit/privileged-audit.mjs";
 
 const BUCKET = "attachments";
@@ -174,15 +173,36 @@ export async function auditTiAttachmentDownload({
   actor,
   attachment,
   env = process.env,
+  fetchImpl = fetch,
 }) {
   const config = getConfig(env);
-  const supabase = createClient(config.baseUrl, config.secretKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-      detectSessionInUrl: false,
+  const supabase = {
+    async rpc(functionName, args) {
+      let response;
+      try {
+        response = await fetchImpl(
+          `${config.baseUrl}/rest/v1/rpc/${functionName}`,
+          {
+            method: "POST",
+            headers: {
+              ...apiHeaders(config.secretKey, config.secretKey),
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(args),
+            cache: "no-store",
+            redirect: "error",
+          },
+        );
+      } catch {
+        return { data: null, error: new Error("Audit service unavailable.") };
+      }
+
+      const data = await response.json().catch(() => null);
+      return response.ok
+        ? { data, error: null }
+        : { data: null, error: new Error("Audit service rejected the event.") };
     },
-  });
+  };
 
   await recordPrivilegedAuditEvent({
     supabase,
