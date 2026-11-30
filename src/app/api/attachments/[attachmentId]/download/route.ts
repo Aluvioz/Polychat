@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 function headers(key: string, token?: string) {
   return {
     apikey: key,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token ? { Authorization: \`Bearer \${token}\` } : {}),
   };
 }
 
@@ -18,7 +18,7 @@ async function auditDownload(
   attachmentId: string,
   privileged: boolean,
 ) {
-  await fetch(`${baseUrl}/rest/v1/audit_events`, {
+  const response = await fetch(\`\${baseUrl}/rest/v1/audit_events\`, {
     method: "POST",
     headers: {
       ...headers(secretKey),
@@ -35,6 +35,7 @@ async function auditDownload(
     }),
     cache: "no-store",
   });
+  if (!response.ok) throw new Error("attachment_download_audit_failed");
 }
 
 export async function GET(
@@ -63,9 +64,9 @@ export async function GET(
     return NextResponse.json({ error: "Armazenamento indisponível." }, { status: 503 });
   }
 
-  const profileUrl = new URL(`${baseUrl}/rest/v1/profiles`);
+  const profileUrl = new URL(\`\${baseUrl}/rest/v1/profiles\`);
   profileUrl.searchParams.set("select", "role,is_active");
-  profileUrl.searchParams.set("id", `eq.${authorization.session.user.id}`);
+  profileUrl.searchParams.set("id", \`eq.\${authorization.session.user.id}\`);
   profileUrl.searchParams.set("limit", "1");
   const profileResponse = await fetch(profileUrl, {
     headers: headers(secretKey),
@@ -81,12 +82,12 @@ export async function GET(
   }
   const isTi = profile.role === "ti";
 
-  const attachmentUrl = new URL(`${baseUrl}/rest/v1/attachments`);
+  const attachmentUrl = new URL(\`\${baseUrl}/rest/v1/attachments\`);
   attachmentUrl.searchParams.set(
     "select",
     "id,storage_reference,original_filename,mime_type,size_bytes,scan_status,released_at",
   );
-  attachmentUrl.searchParams.set("id", `eq.${attachmentId}`);
+  attachmentUrl.searchParams.set("id", \`eq.\${attachmentId}\`);
   attachmentUrl.searchParams.set("limit", "1");
   const attachmentResponse = await fetch(attachmentUrl, {
     headers: isTi
@@ -102,21 +103,23 @@ export async function GET(
   if (!attachment) {
     return NextResponse.json({ error: "Anexo não encontrado." }, { status: 404 });
   }
-  if (attachment.scan_status !== "clean" && !attachment.released_at) {
+  // Active TI can inspect blocked files during an investigation. Normal users
+  // can download only a clean result or a separately audited exceptional release.
+  if (attachment.scan_status !== "clean" && !attachment.released_at && !isTi) {
     return NextResponse.json(
       { error: "Anexo indisponível: análise pendente, bloqueada ou inconclusiva." },
       { status: 423, headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  // No signed URL is issued. The caller's RLS-protected read above is repeated
-  // for every request, so ended membership denies reuse of the same endpoint.
+  // No signed URL is issued. Every request rechecks the current membership via
+  // attachments_select_authorized/RLS; a removed participant cannot reuse it.
   const objectPath = String(attachment.storage_reference)
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const objectResponse = await fetch(
-    `${baseUrl}/storage/v1/object/attachments/${objectPath}`,
+    \`\${baseUrl}/storage/v1/object/attachments/\${objectPath}\`,
     { headers: headers(secretKey), cache: "no-store" },
   );
   if (!objectResponse.ok) {
@@ -132,19 +135,16 @@ export async function GET(
       isTi,
     );
   } catch {
-    // Download remains available only after authorization; audit failure is
-    // treated as an operational error, never silently ignored.
     return NextResponse.json({ error: "Não foi possível registrar a auditoria." }, { status: 503 });
   }
 
-  const filename = String(attachment.original_filename || "anexo")
-    .replace(/[\r\n"]/g, "_");
+  const filename = String(attachment.original_filename || "anexo").replace(/[\r\n"]/g, "_");
   return new NextResponse(await objectResponse.arrayBuffer(), {
     status: 200,
     headers: {
       "Content-Type": String(attachment.mime_type),
       "Content-Length": String(attachment.size_bytes),
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      "Content-Disposition": \`attachment; filename*=UTF-8''\${encodeURIComponent(filename)}\`,
       "Cache-Control": "private, no-store, max-age=0",
       Pragma: "no-cache",
       "X-Content-Type-Options": "nosniff",
