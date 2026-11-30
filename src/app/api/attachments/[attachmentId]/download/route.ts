@@ -131,16 +131,19 @@ export async function GET(
     return NextResponse.json({ error: "Não foi possível registrar a auditoria." }, { status: 503 });
   }
 
-  const filename = String(attachment.original_filename || "anexo").replace(/[\r\n"]/g, "_");
+  const filename = String(attachment.original_filename || "anexo").replace(/[\\r\\n"]/g, "_");
+  const inlinePreview = request.nextUrl.searchParams.get("inline") === "1";
+  const disposition = inlinePreview ? "inline" : "attachment";
   return new NextResponse(await objectResponse.arrayBuffer(), {
     status: 200,
     headers: {
       "Content-Type": String(attachment.mime_type),
       "Content-Length": String(attachment.size_bytes),
-      "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
+      "Content-Disposition": disposition + "; filename*=UTF-8''" + encodeURIComponent(filename),
       "Cache-Control": "private, no-store, max-age=0",
       Pragma: "no-cache",
       "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
     },
   });
 }
