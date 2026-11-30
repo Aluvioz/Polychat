@@ -1,88 +1,91 @@
 # Issues #115, #116 e #117 — anexos seguros
 
-## Escopo desta implementação
+## Implementação
 
-Esta branch parte da \`main\` e mantém as Issues originais sem alterações.
+A branch parte de \`main\` (sem commits de PRs não merged) e mantém as Issues originais sem alterações.
 
 ### Upload — #115
 
-- \`POST /api/attachments/upload\` valida sessão e autoria da mensagem.
-- Aceita somente extensões/MIME PDF e JPEG, com assinatura e estrutura básica verificadas.
-- Limite por arquivo: 10 MiB (10.485.760 bytes).
-- PDFs com marcador \`/Encrypt\` são recusados.
-- JPEG é reprocessado no nível de segmentos; APP1 (EXIF/XMP, incluindo metadados GPS armazenados nesse segmento) é removido antes do upload.
-- Bucket \`attachments\` permanece privado; a chave privilegiada fica no servidor.
-- Limite de 5 anexos por mensagem é validado na aplicação e também protegido pelo trigger \`attachments_enforce_message_limit\` já existente no banco.
-- Quotas individual e total são verificadas antes do upload. A ausência de configuração TI resulta em bloqueio (\`503\`), sem inventar valores padrão.
+- \`POST /api/attachments/upload\` exige sessão válida e autoria da mensagem.
+- Aceita somente PDF/JPEG, valida extensão, MIME, assinatura e estrutura básica.
+- Limite de 10 MiB por arquivo; limite de 5 anexos por mensagem validado na aplicação e pelo trigger já existente \`attachments_enforce_message_limit\`.
+- PDF com marcador \`/Encrypt\` é recusado.
+- JPEG tem segmentos APP1 removidos antes do armazenamento (EXIF/XMP, incluindo GPS quando presente nesse segmento).
+- Bucket \`attachments\` permanece privado; credenciais privilegiadas não chegam ao navegador.
+- Quota individual e capacidade global são exigidas; ausência de configuração TI bloqueia o upload. O trigger novo no banco usa locks consultivos para impedir estouro por uploads concorrentes.
+- Restrições SQL também limitam tamanho, MIME e caminho do objeto ao diretório da mensagem correspondente.
 
-### Scanner interno demonstrativo — #117
+### Scanner demonstrativo — #117
 
-- \`src/storage/antimalware-scanner.mjs\` implementa o adaptador acadêmico interno \`polychat-demo-antimalware-v1\`.
-- Reconhece a assinatura de teste EICAR e produz \`blocked\`; demais arquivos recebem o resultado \`clean\` do mecanismo demonstrativo.
-- O estado inicial é \`pending\`; somente a persistência bem-sucedida do resultado atualiza para \`clean\`, \`blocked\` ou \`inconclusive\`.
-- Falha ao persistir o resultado deixa o registro em \`pending\`; o download comum recusa qualquer estado diferente de \`clean\`, salvo liberação excepcional auditada.
-- **Limitação essencial:** o mecanismo EICAR é um simulador de fluxo e não detecta malware genérico. Não deve ser apresentado como antivírus real nem como homologação de segurança FORD. A classificação \`clean\` significa apenas que a assinatura EICAR não foi encontrada pelo demonstrador.
+- \`src/storage/antimalware-scanner.mjs\` fornece o adaptador acadêmico interno \`polychat-demo-antimalware-v1\`.
+- Reconhece a assinatura EICAR e retorna \`blocked\`; arquivos sem essa assinatura recebem \`clean\` pelo demonstrador.
+- O registro nasce \`pending\`; falha ao persistir resultado mantém \`pending\`, que não pode ser baixado por usuário comum.
+- Trigger SQL impede cliente autenticado de forjar \`clean\`, alterar resultado/data de scan ou gravar liberação excepcional. Esses campos são server-managed.
+- **Limitação essencial:** EICAR é uma assinatura de teste, não um antivírus genérico. O mecanismo não detecta malware arbitrário. \`clean\` significa somente “assinatura EICAR não encontrada pelo demonstrador”; não representa certificação ou proteção real da Ford.
 
 ### Download — #116
 
-- \`GET /api/attachments/:attachmentId/download\` faz proxy server-side do objeto privado.
-- Não entrega URL pública nem URL assinada bearer ao navegador.
-- Cada requisição revalida a sessão e, para usuário comum, depende da policy RLS \`attachments_select_authorized\` / \`private.can_read_attachment\`, consultando membership vigente.
-- A remoção de membership bloqueia novas requisições feitas com o mesmo identificador. Bytes já entregues ou transferências iniciadas antes da remoção não podem ser recolhidos retroativamente.
-- A estratégia segue o parecer técnico registrado na ADR-008: proxy autenticado em vez de URL assinada bearer. Assim, não há link temporário autônomo de 5 minutos; cada acesso depende da sessão vigente e de nova consulta RLS.
-- Cache privado desabilitado (\`private, no-store\`), \`nosniff\` e auditoria \`attachment_downloaded\`.
-- TI ativo pode inspecionar anexos durante investigação; o acesso é identificado no metadata da auditoria.
+- \`GET /api/attachments/:attachmentId/download\` entrega o arquivo por proxy server-side.
+- Não emite URL pública nem signed URL bearer; cada requisição autentica novamente e, para Usuário, depende de RLS \`attachments_select_authorized\` / \`private.can_read_attachment\` e membership vigente.
+- Remover o participante bloqueia novas requisições. Bytes já entregues ou transferências iniciadas não podem ser recolhidos retroativamente.
+- A estratégia segue a ADR-008: proxy autenticado em vez de URL assinada. Portanto não há link autônomo com expiração de 5 minutos; a autorização é revalidada a cada chamada.
+- Resposta usa \`private, no-store\`, \`nosniff\` e auditoria \`attachment_downloaded\`.
+- TI ativo pode inspecionar anexos durante investigação; o acesso fica identificado na auditoria.
 
-### Administração TI
+### Administração TI e interface
 
-- \`POST /api/admin/attachments/quotas\` configura \`quotaBytes\` para um \`profileId\` e/ou \`capacityBytes\` global.
-- \`POST /api/admin/attachments/:attachmentId/release\` exige TI ativo, justificativa de 10 a 500 caracteres, grava o autor/data/motivo sem sobrescrever o resultado original do scanner e registra \`attachment_released\`.
-- Os dois endpoints verificam o perfil no servidor; não confiam em papel enviado pelo cliente.
-- A configuração é registrada como \`configuration_changed\` na tabela append-only \`audit_events\`.
+- \`POST /api/admin/attachments/quotas\`: TI ativo configura quota individual (\`profileId\`, \`quotaBytes\`) e/ou capacidade global (\`capacityBytes\`).
+- \`POST /api/admin/attachments/:attachmentId/release\`: TI ativo exige justificativa de 10–500 caracteres, grava autor/data/motivo sem sobrescrever o resultado original e registra \`attachment_released\`.
+- Mudanças de quota/capacidade geram \`configuration_changed\`; downloads geram \`attachment_downloaded\`.
+- Tela de conversa recebeu seleção múltipla PDF/JPEG, status de análise, retry de upload e links de download protegidos.
+- No fluxo atual, o anexo é enviado após a persistência de uma mensagem de texto; envio de arquivo sem texto não foi habilitado porque exigiria alterar o contrato transacional do serviço de mensagens.
 
 ## Migration
 
 \`20261130195000_issue_117_attachment_scan_and_release.sql\`:
-- Define \`pending\` como estado inicial e restringe os estados conhecidos.
-- Adiciona metadados separados para liberação excepcional.
-- Não altera policies de leitura do bucket nem abre acesso direto ao Storage.
-- Deve ser aplicada pelo fluxo de migrations aprovado antes de validar a branch em ambiente Supabase. Não foi aplicada nesta execução.
+- Estados \`pending\`, \`clean\`, \`blocked\`, \`inconclusive\`.
+- Metadados de liberação excepcional separados do resultado original.
+- Proteção contra estado de scan forjado por cliente.
+- Validação de MIME, tamanho e escopo de \`storage_reference\`.
+- Trigger transacional de quota individual e capacidade global.
+- Não abre acesso direto ao bucket nem altera as policies de leitura existentes.
 
-## Quotas — estado inicial do ambiente consultado
+## Estado observado no Supabase de desenvolvimento
 
-Na consulta ao Polyford de desenvolvimento:
-- \`public.attachment_user_quotas\` não tinha linhas configuradas.
-- \`public.attachments\` não tinha anexos armazenados.
-- A tabela \`attachment_storage_capacity\` existe, mas não foi encontrada configuração ativa de capacidade.
-- Por segurança, upload permanece indisponível até que TI configure quota do usuário e capacidade global pelo endpoint administrativo.
+- Bucket \`attachments\` já era privado, limite 10.485.760 bytes e MIME PDF/JPEG.
+- \`public.attachment_user_quotas\` estava sem linhas.
+- \`public.attachment_storage_capacity\` existia, mas sem configuração ativa identificada.
+- \`public.attachments\` estava sem registros.
+- Trigger de cinco anexos por mensagem já existia e foi preservado.
+- A migration desta branch não foi aplicada ao projeto remoto; aguarda a validação isolada do workflow de instalação limpa.
 
-## Testes e evidências
+## Testes e validação
 
-Foram adicionados casos unitários para:
-- PDF válido e PDF com \`/Encrypt\`;
-- JPEG estruturado e JPEG com segmento truncado;
-- incompatibilidade de extensão/MIME;
-- formato vedado, arquivo vazio e acima de 10 MiB;
-- saneamento de nome;
-- limite de cinco anexos;
-- assinatura EICAR bloqueada e entrada inválida inconclusiva.
+Testes unitários cobrem PDF válido/criptografado, JPEG estrutural, JPEG truncado, remoção APP1, MIME/extensão, arquivo vazio/excedente, nome de arquivo, limite de cinco e EICAR.
 
-**Não declarar testes executados nesta branch:** o ambiente desta execução não disponibilizou checkout local para rodar \`npm test\`, \`npm run lint\`, \`npm run typecheck\` ou \`npm run build\`. Os checks do GitHub Actions e o Preview Vercel precisam validar o HEAD da PR.
+No commit de código \`f1ab0775\`, o workflow GitHub CI concluiu com sucesso:
+- testes automatizados;
+- ESLint;
+- TypeScript;
+- build Next.js;
+- smoke test da aplicação.
 
-## Pendências que permanecem explícitas
+O Preview Vercel da branch está \`READY\`: \`https://polyford-7hah2db35-polychat1.vercel.app\`.
+O workflow de instalação limpa do Supabase e a validação UX/browser ainda precisam concluir para o HEAD mais recente.
 
-1. O demonstrador EICAR não substitui antivírus genérico. Para uma simulação acadêmica é suficiente para exercitar estados e bloqueios, mas não representa proteção real.
-2. Não foi criado job de backup/restauração dos objetos. A regra de backup diário por 12 meses continua pendente de implementação e teste operacional, sem presumir que backup do banco inclua Storage.
-3. Não foi executada homologação ponta a ponta com arquivos reais e contas distintas no Polyford.
-4. A configuração de quotas deve ser realizada por TI em ambiente de teste antes do primeiro upload.
-5. A tela de histórico/composição recebeu seleção múltipla de PDF/JPEG e download dos anexos limpos. Ainda precisa de homologação visual/acessível e teste ponta a ponta no navegador.
-6. A migration deve ser aplicada e validada em ambiente de desenvolvimento/homologação; não alterar histórico remoto nem aplicar diretamente em produção nesta etapa.
+## Pendências reais
+
+1. O scanner EICAR não substitui antivírus genérico; permanece como simulador acadêmico declarado.
+2. Backup diário/restauração de objetos com retenção de 12 meses não foi implementado nem testado.
+3. Quotas individuais e capacidade global precisam ser configuradas por TI em ambiente de homologação antes do primeiro upload.
+4. Homologação ponta a ponta com duas contas, membership removida, download, auditoria e liberação TI ainda não foi executada.
+5. A interface precisa de revisão visual/acessível e teste browser; envio sem texto não está habilitado.
+6. A migration precisa passar pelo workflow de instalação limpa e ser aplicada em desenvolvimento/homologação antes de produção.
 
 ## Segurança e publicação
 
-- Não há integração com scanner SaaS nem envio de arquivos para serviço externo.
-- Nenhuma chave privilegiada é enviada ao navegador.
-- Nenhuma Issue foi editada.
+- Nenhuma Issue foi alterada.
 - Nenhuma PR não merged foi usada como base.
-- Nenhuma migration foi aplicada ao projeto remoto nesta etapa.
-- A PR deve permanecer Draft para SQA e Tech Lead. O deploy de produção deve ser único, após aprovação e merge; o Preview de PR serve apenas à validação isolada.
+- Nenhuma migration foi aplicada ao Supabase remoto.
+- Nenhuma alteração de produção foi feita.
+- PR #213 permanece Draft para SQA e Tech Lead. Produção deve receber um único deploy após aprovação e merge; o Preview é somente para validação.
