@@ -28,7 +28,7 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 
 | Operação | Handler/fluxo existente | Evento | Estrutura | Instrumentação e atomicidade | Teste/evidência | Situação e dependência |
 |---|---|---|---|---|---|---|
-| Login TI bem-sucedido | `POST /api/auth/login` nesta branch | `admin.login.succeeded` | `privileged_action_audit` | Writer chamado antes da emissão dos cookies; ator vem do perfil retornado pela autenticação server-side | Testes unitários do fluxo e writer; CI desta atualização ainda precisa executar | Implementado nesta branch; login TI real não homologado |
+| Login TI bem-sucedido | `POST /api/auth/login` nesta branch | `admin.login.succeeded` | `privileged_action_audit` | Writer chamado antes da emissão dos cookies; ator vem do perfil retornado pela autenticação server-side | Testes unitários versionados; CI #46526145805 e #46526141819 concluídos com sucesso no HEAD `8ec9726f31cb4b9567ece650f11c36a2d8e97057`; workflow UX #46526141790 ainda em execução | Implementado nesta branch; login TI real não homologado |
 | Falha de login de TI conhecido | `POST /api/auth/login` + callback em `loginWithUsername` nesta branch | `admin.login.failed` | `privileged_action_audit` | Para tentativa sem sessão validada, ator é `null`; falha de persistência retorna erro genérico e não concede sessão | Testes unitários para TI conhecido, usuário comum e falha do writer | Implementado nesta branch; não inventar eventos para falha de usuário comum |
 | Pesquisa de auditoria | `GET /api/admin/audit` nesta branch | Não gera evento de consulta por si só | Lê `privileged_action_audit` | TI ativo e compatibilidade de dispositivo validados server-side; paginação/filtros; `Cache-Control: no-store` | Testes unitários de filtros, paginação e falhas; teste de rota cobre autorização | Implementado nesta branch; depende de CI e revisão |
 | Criação de conta | Nenhum handler de criação de identidade encontrado na `main` | `account.created` | Privilegiada, conforme catálogo | Não há operação para instrumentar | Não há teste de fluxo | Pendente; Issue #104 depende da decisão técnica de provisionamento/identidade |
@@ -68,8 +68,8 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 
 ## 6. Pendências para revisão integral da Issue #124
 
-1. Confirmar CI completo nesta branch atualizada: testes, lint, typecheck, build, smoke test e instalação limpa Supabase.
-2. Obter revisão SQA e Tech Lead sobre o código reconciliado com a `main`.
+1. CI #46526145805 e #46526141819 concluídos com sucesso no HEAD `8ec9726f31cb4b9567ece650f11c36a2d8e97057`; o workflow UX #46526141790 permanecia em execução na última consulta. Confirmar seu resultado final e a instalação limpa Supabase antes de declarar validação completa.
+2. Obter nova revisão independente SQA e parecer do Tech Lead sobre o HEAD atual; o parecer SQA registrado em 27/11 antecede a reconciliação final da branch.
 3. Validar login TI com identidade sintética autorizada em ambiente de teste, sem utilizar produção e sem criar dados fictícios em ambiente não autorizado.
 4. Conferir persistência real dos eventos de login e pesquisa protegida com identidade TI ativa no ambiente autorizado.
 5. Manter explícitas as operações sem handler; integrar eventos quando os respectivos fluxos forem entregues, sem duplicar PRs #173, #178 e #207.
