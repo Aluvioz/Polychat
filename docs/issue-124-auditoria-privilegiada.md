@@ -129,3 +129,10 @@ A execução #46528636029 concluiu com **success** no commit de código `399612d
 O CI #46528636004 e #46528636006 também concluiu com success; o status Vercel do commit `399612d` retornou success. A execução UX/browser #46528635979 ainda estava em andamento na última consulta.
 
 **Limite:** esses testes são integração real com Supabase/PostgreSQL local descartável e HTTP local. Não equivalem a homologação do deployment Vercel ou login em Polyford hospedado, nem cobrem operações administrativas sem handlers. A PR permanece Draft para revisão independente.
+
+
+### Resultado do workflow UX/browser — 30/11/2026
+
+O workflow UX #46528635979 concluiu com **success** e publicou o artefato `ux129-login-browser-evidence.zip` (Artifact ID `15431007151`). Foram aprovados cinco cenários de interface/login: Chromium mobile 320px, Chromium mobile 390px, WebKit mobile 390px, Chromium desktop 1280px e Firefox desktop 1280px. As verificações axe reportaram zero violações nos estados inicial e de erro.
+
+**Limite:** o cenário de erro de login do teste browser utiliza resposta simulada; portanto, esse workflow é evidência de navegação/layout/teclado/acessibilidade automatizada da tela, não de autenticação real. O login TI HTTP real e a pesquisa protegida foram validados separadamente pelo clean-install #46528636029. Edge, dispositivos físicos Android/iOS e homologação FORD permanecem fora desta evidência.
