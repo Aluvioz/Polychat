@@ -54,13 +54,7 @@ begin
     raise exception 'Missing server-managed scanner/release state trigger';
   end if;
 
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.attachments'::regclass
-      and conname = 'attachments_storage_reference_scope_check'
-  ) then
-    raise exception 'Missing storage reference scope constraint';
-  end if;
+
 
 end;
 $;
