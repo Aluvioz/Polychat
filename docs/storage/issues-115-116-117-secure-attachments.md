@@ -44,7 +44,7 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 
 - Tecnicamente, o mesmo modelo privado de Storage e metadados por mensagem poderia suportar áudio no futuro.
 - A baseline aprovada nesta entrega permite somente PDF/JPEG; portanto áudio não foi habilitado, não foram adicionados MIME/codecs, limites de duração/tamanho ou player.
-- Para uma implementação posterior seriam necessárias decisões explícitas de PO/FORD sobre formatos, duração, tamanho, retenção, análise antimalware e experiência de reprodução.
+- Para uma implementação posterior seriam necessárias decisões explícitas de PO/FORD sobre formatos, duração, tamanho, análise antimalware e experiência de reprodução.
 - Conclusão desta análise: viável em princípio, mas fora do escopo autorizado e não implementado.
 
 ## Migration
@@ -53,7 +53,7 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 - Estados `pending`, `clean`, `blocked`, `inconclusive`.
 - Metadados de liberação excepcional separados do resultado original.
 - Proteção contra estado de scan forjado por cliente.
-- Validação de MIME, tamanho e escopo de `storage_reference`.
+- Validação de MIME e tamanho.
 - Trigger transacional de quota individual e capacidade global.
 - Funções de trigger sem execução direta para `anon`/`authenticated`; função SECURITY DEFINER não fica exposta como RPC.
 - Não abre acesso direto ao bucket nem altera as policies de leitura existentes.
@@ -62,11 +62,12 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 
 - Projeto existente `Polyford` (desenvolvimento), região `sa-east-1`.
 - Bucket `attachments` privado, limite 10.485.760 bytes e MIME PDF/JPEG.
-- Perfis de teste disponíveis: TI `Aluvioz`, Usuário `Alvaro` e Usuário `teste.usuario`.
+- Perfis de teste: TI `Aluvioz`, Usuário `Alvaro` e Usuário `teste.usuario`.
 - Os dois usuários comuns compartilham uma conversa direta ativa, permitindo testar autorização por membership.
-- A migration da Issue #117 será aplicada somente neste projeto de desenvolvimento/homologação, nunca em produção.
-- Quotas de teste: 100 MiB por usuário comum e 1 GiB de capacidade global. São limites de homologação, não política definitiva de produção.
-- O banco não contém anexos anteriores; a homologação começa sem dados de anexo preexistentes.
+- Migration `20261130225810_issue_117_attachment_scan_and_release` aplicada e registrada no projeto de desenvolvimento.
+- Quotas configuradas e verificadas: 100 MiB para cada usuário comum de teste e 1 GiB de capacidade global.
+- A configuração foi registrada em `audit_events` como `configuration_changed`.
+- Não há anexos anteriores no banco; o primeiro teste parte de armazenamento vazio.
 
 ## Testes e validação
 
@@ -79,11 +80,11 @@ No commit de código `f1ab0775`, o workflow GitHub CI concluiu com sucesso:
 - build Next.js;
 - smoke test da aplicação.
 
-Os workflows de CI, instalação limpa do Supabase e UX/browser passaram no HEAD da PR. O Preview Vercel está disponível para validação isolada; produção não foi alterada.
+Os workflows de CI, instalação limpa do Supabase e UX/browser passaram no HEAD anterior. As alterações finais de hardening/documentação geraram nova execução automática; o Preview atualizado deve ser conferido antes de declarar homologação completa.
 
-## Pendências de homologação pelo usuário/SQA
+## Roteiro de homologação pelo usuário/SQA
 
-1. Executar upload PDF e JPEG com as duas contas de Usuário.
+1. Entrar com cada uma das duas contas de Usuário e enviar PDF/JPEG em conversa da qual participa.
 2. Confirmar bloqueio de arquivo EICAR e de arquivo inválido/criptografado.
 3. Confirmar download pelo participante ativo.
 4. Remover membership e confirmar que novas requisições de download são negadas.
@@ -96,6 +97,6 @@ Os workflows de CI, instalação limpa do Supabase e UX/browser passaram no HEAD
 
 - Nenhuma Issue foi alterada.
 - Nenhuma PR não merged foi usada como base.
-- Migration aplicada somente ao Supabase de desenvolvimento/homologação, para permitir teste integrado.
+- Migration e quotas aplicadas somente ao Supabase de desenvolvimento/homologação.
 - Nenhuma alteração de produção foi feita.
 - PR #213 permanece Draft para validação SQA e Tech Lead. Produção deve receber um único deploy após aprovação e merge; o Preview é somente para validação.
