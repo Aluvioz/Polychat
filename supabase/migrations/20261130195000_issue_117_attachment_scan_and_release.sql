@@ -44,7 +44,7 @@ language plpgsql
 set search_path = ''
 as $function$
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
     if tg_op = 'INSERT' then
       new.scan_status := 'pending';
       new.scan_result := null;
@@ -72,6 +72,10 @@ drop trigger if exists attachments_server_managed_state on public.attachments;
 create trigger attachments_server_managed_state
 before insert or update on public.attachments
 for each row execute function public.enforce_attachment_server_managed_state();
+
+-- Trigger functions are not RPC endpoints. Remove the default PUBLIC execute
+-- grant so they cannot be invoked directly through PostgREST.
+revoke all on function public.enforce_attachment_server_managed_state() from public, anon, authenticated;
 
 
 alter table public.attachments
@@ -105,7 +109,8 @@ begin
   -- isolated integration fixtures) do not pass through end-user quota checks.
   -- The application upload endpoint inserts with the caller JWT, so real user
   -- uploads always execute the checks below.
-  if coalesce(auth.role(), '') = 'service_role' or session_user = 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+     or session_user = 'postgres' then
     return new;
   end if;
 
@@ -168,6 +173,10 @@ create trigger attachments_enforce_storage_limits
 before insert or update of message_id, size_bytes
 on public.attachments
 for each row execute function public.enforce_attachment_storage_limits();
+
+-- This function is SECURITY DEFINER and only exists as a trigger. It must not
+-- be directly callable as an exposed-schema RPC by anon/authenticated users.
+revoke all on function public.enforce_attachment_storage_limits() from public, anon, authenticated;
 
 comment on column public.attachments.scan_status is
   'pending, clean, blocked or inconclusive; only clean is normally downloadable.';
