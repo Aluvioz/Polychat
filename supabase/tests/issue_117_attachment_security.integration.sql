@@ -43,5 +43,24 @@ begin
   ) then
     raise exception 'Missing exceptional release metadata';
   end if;
+
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.attachments'::regclass
+      and tgname = 'attachments_server_managed_state'
+      and not tgisinternal
+  ) then
+    raise exception 'Missing server-managed scanner/release state trigger';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.attachments'::regclass
+      and conname = 'attachments_storage_reference_scope_check'
+  ) then
+    raise exception 'Missing storage reference scope constraint';
+  end if;
+
 end;
-$$;
+$;
