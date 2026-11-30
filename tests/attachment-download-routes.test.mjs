@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AttachmentDownloadError } from "../src/storage/attachment-download.mjs";
 import { createAttachmentDownloadRouteHandlers } from "../src/storage/attachment-download-routes.mjs";
 
 const session = {
@@ -98,7 +99,7 @@ test("maps denied access without attempting privileged audit", async () => {
   let audited = false;
   const handlers = createAttachmentDownloadRouteHandlers({
     authorize: async () => allowed(),
-    download: async () => { throw Object.assign(new Error("not found"), { status: 404 }); },
+    download: async () => { throw new AttachmentDownloadError("Anexo não encontrado.", 404); },
     audit: async () => { audited = true; },
   });
   const response = await handlers.GET(request, context);
