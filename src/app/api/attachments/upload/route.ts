@@ -5,8 +5,10 @@ import { AUTH_COOKIE_NAMES } from "@/auth/supabase-session.mjs";
 import { authorizeNextRequest } from "@/auth/next-authorization.mjs";
 import {
   MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS_PER_MESSAGE,
   validateAttachment,
 } from "@/storage/attachment-validation.mjs";
+import { scanAttachment } from "@/storage/antimalware-scanner.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,10 +46,7 @@ function setSessionCookies(
   response.cookies.set(AUTH_COOKIE_NAMES.refresh, session.refreshToken, common);
 }
 
-async function removeUploadedObject(
-  storageUrl: string,
-  secretKey: string,
-) {
+async function removeUploadedObject(storageUrl: string, secretKey: string) {
   try {
     await fetch(storageUrl, {
       method: "DELETE",
@@ -55,8 +54,19 @@ async function removeUploadedObject(
       cache: "no-store",
     });
   } catch {
-    // Do not expose provider details or credentials to the caller.
+    // Never expose provider details or credentials to the caller.
   }
+}
+
+async function readRows(url: URL, secretKey: string) {
+  const response = await fetch(url, {
+    headers: { ...apiHeaders(secretKey), Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("storage_policy_lookup_failed");
+  const rows = await response.json();
+  if (!Array.isArray(rows)) throw new Error("storage_policy_invalid_response");
+  return rows as Array<Record<string, unknown>>;
 }
 
 export async function POST(request: NextRequest) {
@@ -64,16 +74,10 @@ export async function POST(request: NextRequest) {
     enforceDeviceCompatibility: true,
   });
   if (!authorization.authorized || !authorization.session) {
-    const response = json(authorization.status, {
-      error: authorization.message ?? (authorization.status === 401
-        ? "Autenticação necessária."
-        : "Não foi possível validar a sessão."),
+    return json(authorization.status, {
+      error: authorization.message ?? "Autenticação necessária.",
       ...(authorization.reason ? { code: authorization.reason } : {}),
     });
-    if (authorization.session?.refreshed) {
-      setSessionCookies(response, authorization.session);
-    }
-    return response;
   }
 
   const session = authorization.session;
@@ -106,7 +110,6 @@ export async function POST(request: NextRequest) {
   ) {
     return respond(400, { error: "Informe uma mensagem e um arquivo válidos." });
   }
-
   if (file.size > MAX_ATTACHMENT_BYTES) {
     return respond(413, { error: "O arquivo excede o limite de 10 MB." });
   }
@@ -124,19 +127,19 @@ export async function POST(request: NextRequest) {
     bytes,
   });
   if (!validation.ok) {
-    const validationStatus = typeof validation.status === "number"
-      ? validation.status
-      : 400;
-    const message = validationStatus === 413
-      ? "O arquivo excede o limite de 10 MB."
-      : validationStatus === 415
-        ? "Envie somente um PDF ou JPEG válido."
-        : "O arquivo enviado é inválido.";
-    return respond(validationStatus, { error: message });
+    const status = typeof validation.status === "number" ? validation.status : 400;
+    return respond(status, {
+      error: status === 413
+        ? "O arquivo excede o limite de 10 MB."
+        : status === 415
+          ? "Envie somente um PDF/JPEG válido e não protegido por senha."
+          : "O arquivo enviado é inválido.",
+      code: validation.reason,
+    });
   }
 
-  // This read is performed with the caller's JWT. RLS hides messages the
-  // caller cannot read; the sender check matches attachments_insert_member.
+  // The caller's JWT is used for message authorization; RLS hides messages
+  // outside the caller's active memberships.
   const messageUrl = new URL(`${baseUrl}/rest/v1/messages`);
   messageUrl.searchParams.set("select", "id,sender_profile_id");
   messageUrl.searchParams.set("id", `eq.${messageId}`);
@@ -154,18 +157,74 @@ export async function POST(request: NextRequest) {
   } catch {
     return respond(503, { error: "Não foi possível validar a mensagem." });
   }
-
   if (!messageResponse.ok) {
-    return messageResponse.status >= 500
-      ? json(503, { error: "Não foi possível validar a mensagem." })
-      : json(404, { error: "Mensagem não encontrada." });
+    return respond(messageResponse.status >= 500 ? 503 : 404, {
+      error: "Não foi possível validar a mensagem.",
+    });
   }
-
   const messages = await messageResponse.json().catch(() => null);
   const message = Array.isArray(messages) ? messages[0] : null;
   if (!message) return respond(404, { error: "Mensagem não encontrada." });
   if (message.sender_profile_id !== session.user.id) {
     return respond(403, { error: "Você não pode anexar arquivos a esta mensagem." });
+  }
+
+  // Limits and quotas are checked with the server credential, never exposed to
+  // the browser. Missing TI configuration fails closed instead of inventing a quota.
+  try {
+    const quotaUrl = new URL(`${baseUrl}/rest/v1/attachment_user_quotas`);
+    quotaUrl.searchParams.set("select", "quota_bytes");
+    quotaUrl.searchParams.set("profile_id", `eq.${session.user.id}`);
+    quotaUrl.searchParams.set("limit", "1");
+    const capacityUrl = new URL(`${baseUrl}/rest/v1/attachment_storage_capacity`);
+    capacityUrl.searchParams.set("select", "capacity_bytes");
+    capacityUrl.searchParams.set("singleton_id", "eq.1");
+    capacityUrl.searchParams.set("limit", "1");
+    const messageAttachmentsUrl = new URL(`${baseUrl}/rest/v1/attachments`);
+    messageAttachmentsUrl.searchParams.set("select", "id");
+    messageAttachmentsUrl.searchParams.set("message_id", `eq.${messageId}`);
+    const totalUsageUrl = new URL(`${baseUrl}/rest/v1/attachments`);
+    totalUsageUrl.searchParams.set("select", "size_bytes");
+    const userUsageUrl = new URL(`${baseUrl}/rest/v1/attachments`);
+    userUsageUrl.searchParams.set("select", "size_bytes,messages!inner(sender_profile_id)");
+    userUsageUrl.searchParams.set("messages.sender_profile_id", `eq.${session.user.id}`);
+
+    const [quotaRows, capacityRows, messageAttachmentRows, totalRows, userRows] =
+      await Promise.all([
+        readRows(quotaUrl, secretKey),
+        readRows(capacityUrl, secretKey),
+        readRows(messageAttachmentsUrl, secretKey),
+        readRows(totalUsageUrl, secretKey),
+        readRows(userUsageUrl, secretKey),
+      ]);
+    const quotaBytes = Number(quotaRows[0]?.quota_bytes);
+    const capacityBytes = Number(capacityRows[0]?.capacity_bytes);
+    if (!Number.isSafeInteger(quotaBytes) || quotaBytes <= 0 ||
+        !Number.isSafeInteger(capacityBytes) || capacityBytes <= 0) {
+      return respond(503, { error: "A TI ainda não configurou a quota do usuário e a capacidade total." });
+    }
+    if (messageAttachmentRows.length >= MAX_ATTACHMENTS_PER_MESSAGE) {
+      return respond(409, { error: "Cada mensagem aceita no máximo 5 anexos." });
+    }
+    const totalUsed = totalRows.reduce((sum, row) => sum + Number(row.size_bytes || 0), 0);
+    const userUsed = userRows.reduce((sum, row) => sum + Number(row.size_bytes || 0), 0);
+    if (userUsed + validation.sizeBytes > quotaBytes) {
+      return respond(413, { error: "A quota individual de anexos foi atingida." });
+    }
+    if (totalUsed + validation.sizeBytes > capacityBytes) {
+      return respond(507, { error: "A capacidade total de anexos foi atingida." });
+    }
+  } catch {
+    return respond(503, { error: "Não foi possível validar as quotas de armazenamento." });
+  }
+
+  // Scanner failure is fail-closed. The internal engine is explicitly a
+  // demonstration adapter; inconclusive results are never downloadable.
+  let scan: { status: "clean" | "blocked" | "inconclusive"; result: string };
+  try {
+    scan = await scanAttachment(validation.bytes);
+  } catch {
+    return respond(503, { error: "A análise do anexo não pôde ser concluída." });
   }
 
   const objectPath = `${messageId}/${randomUUID()}.${validation.extension}`;
@@ -174,8 +233,6 @@ export async function POST(request: NextRequest) {
 
   let uploadResponse: Response;
   try {
-    // The secret key is used only server-side. No Storage policy is opened to
-    // browser roles; the bucket remains private and upload is mediated here.
     uploadResponse = await fetch(storageUrl, {
       method: "POST",
       headers: {
@@ -184,13 +241,12 @@ export async function POST(request: NextRequest) {
         "x-upsert": "false",
         "cache-control": "max-age=0",
       },
-      body: Buffer.from(bytes),
+      body: Buffer.from(validation.bytes),
       cache: "no-store",
     });
   } catch {
     return respond(503, { error: "Não foi possível armazenar o anexo." });
   }
-
   if (!uploadResponse.ok) {
     return respond(503, { error: "Não foi possível armazenar o anexo." });
   }
@@ -210,6 +266,7 @@ export async function POST(request: NextRequest) {
         original_filename: validation.filename,
         mime_type: validation.mimeType,
         size_bytes: validation.sizeBytes,
+        scan_status: "pending",
       }),
       cache: "no-store",
     });
@@ -217,19 +274,42 @@ export async function POST(request: NextRequest) {
     await removeUploadedObject(storageUrl, secretKey);
     return respond(503, { error: "Não foi possível registrar o anexo." });
   }
-
   if (!attachmentResponse.ok) {
     await removeUploadedObject(storageUrl, secretKey);
-    return attachmentResponse.status === 401 || attachmentResponse.status === 403
-      ? json(403, { error: "Você não tem permissão para anexar este arquivo." })
-      : json(503, { error: "Não foi possível registrar o anexo." });
+    return respond(attachmentResponse.status === 401 || attachmentResponse.status === 403 ? 403 : 503, {
+      error: "Não foi possível registrar o anexo.",
+    });
   }
-
   const inserted = await attachmentResponse.json().catch(() => null);
   const attachment = Array.isArray(inserted) ? inserted[0] : null;
   if (!attachment?.id) {
     await removeUploadedObject(storageUrl, secretKey);
     return respond(503, { error: "Não foi possível confirmar o registro do anexo." });
+  }
+
+  // Persist the scanner verdict with the privileged server key. If this update
+  // fails, the row remains pending and the download endpoint refuses it.
+  let finalStatus = "pending";
+  try {
+    const updateUrl = new URL(`${baseUrl}/rest/v1/attachments`);
+    updateUrl.searchParams.set("id", `eq.${attachment.id}`);
+    const scanUpdate = await fetch(updateUrl, {
+      method: "PATCH",
+      headers: {
+        ...apiHeaders(secretKey),
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        scan_status: scan.status,
+        scan_result: scan.result,
+        scanned_at: new Date().toISOString(),
+      }),
+      cache: "no-store",
+    });
+    if (scanUpdate.ok) finalStatus = scan.status;
+  } catch {
+    // Keep pending; fail-closed at download.
   }
 
   return respond(201, {
@@ -239,6 +319,8 @@ export async function POST(request: NextRequest) {
       filename: validation.filename,
       mimeType: validation.mimeType,
       sizeBytes: validation.sizeBytes,
+      scanStatus: finalStatus,
+      metadataRemoved: Boolean(validation.metadataRemoved),
     },
   });
 }
