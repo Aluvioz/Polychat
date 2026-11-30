@@ -263,7 +263,10 @@ export async function sendConversationMessage({
     return { ok: false, status: 400, reason: "invalid_message" };
   }
 
-  const normalizedBody = typeof body === "string" ? body.trim() : null;
+  // A message row is committed before its attachment object/metadata. The database's
+  // deferred content-or-attachment constraint therefore requires a non-blank body
+  // at this stage; use the visible attachment marker for attachment-only messages.
+  const normalizedBody = typeof body === "string" ? body.trim() : "Anexo";
   const config = configuration(env);
   if (!config) return { ok: false, status: 503, reason: "configuration_unavailable" };
 
