@@ -17,7 +17,7 @@ A classificação do evento deve seguir o catálogo e a responsabilidade documen
 
 | Entrega | Situação comprovada | Limite preservado |
 |---|---|---|
-| PR #170 — base privilegiada | Integrada à `main`; tabela, catálogo, função SQL, RLS server-only, writer e pesquisa | Nove testes unitários e verificações remotas de ACL/RLS/sanitização; não houve gravação positiva com ator TI real no ambiente consultado |
+| PR #170 — base privilegiada | Integrada à `main`; migration correta `supabase/migrations/202611250001_issue_124_privileged_audit.sql`, tabela, catálogo, função SQL, RLS server-only, writer e pesquisa | Nove testes unitários e verificações remotas de ACL/RLS/sanitização; não houve gravação positiva com ator TI real no ambiente consultado |
 | PR #173 — auditoria genérica | Integrada à `main`; `audit_events`, writer, append-only, retenção investigativa e descarte controlado | Não substitui callsites ausentes; descarte implementado cobre `audit_events`, não a trilha privilegiada |
 | PR #178 — grupos | Integrada à `main`; criação e edição de nome de grupos | RPCs gravam mutação e evento privilegiado na mesma transação PostgreSQL |
 | PR #207 — membership | Integrada à `main`; inclusão e remoção de participantes | RPCs de membership e auditoria são transacionais; revogação de links de download permanece pendente na Issue #113/#117 |
