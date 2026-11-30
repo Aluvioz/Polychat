@@ -76,3 +76,23 @@ test("removes JPEG APP1 metadata before returning bytes", () => {
   assert.equal(result.metadataRemoved,true);
   assert.equal(result.bytes.length, jpeg.length);
 });
+
+
+test("sanitizes JPEG files with a large scan payload without argument overflow", () => {
+  const scanData = new Uint8Array(1024 * 1024);
+  scanData.fill(0x01);
+  const prefix = jpeg.subarray(0, jpeg.length - 3);
+  const largeJpeg = new Uint8Array(prefix.length + scanData.length + 2);
+  largeJpeg.set(prefix, 0);
+  largeJpeg.set(scanData, prefix.length);
+  largeJpeg.set([0xff, 0xd9], prefix.length + scanData.length);
+
+  const result = validateAttachment({
+    filename: "large-photo.jpg",
+    mimeType: "image/jpeg",
+    bytes: largeJpeg,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.bytes.length, largeJpeg.length);
+});
