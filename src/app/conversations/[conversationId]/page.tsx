@@ -63,7 +63,7 @@ export default function ConversationHistoryPage() {
       const index = current.findIndex((item) => item.id === message.id);
       if (index >= 0) {
         const updated = [...current];
-        updated[index] = message;
+        updated[index] = { ...message, attachments: message.attachments ?? updated[index].attachments };
         return updated;
       }
       return [...current, message].sort((a, b) =>
@@ -272,6 +272,7 @@ export default function ConversationHistoryPage() {
       }
     }
     if (failed.length === 0) {
+      setAttachmentMessageId(null);
       setSendStatus("Mensagem e anexos enviados. A disponibilidade depende do resultado da análise.");
     }
     return failed;
@@ -301,6 +302,10 @@ export default function ConversationHistoryPage() {
     event.preventDefault();
     const body = draft.trim();
     if (sending || pendingMessage) return;
+    if (attachmentMessageId && selectedFiles.length > 0) {
+      setSendStatus("Conclua ou tente novamente o envio dos anexos pendentes antes de enviar outra mensagem.");
+      return;
+    }
     if (selectedFiles.length > 0 && !body) {
       setSendStatus("Escreva uma mensagem para acompanhar os anexos.");
       return;
@@ -430,7 +435,7 @@ export default function ConversationHistoryPage() {
               </ol>
             )}
             {!hasMore && messages.length > 0 ? <p className="history-end">Início do histórico disponível</p> : null}
-            <form onSubmit={sendMessage} aria-label="Enviar mensagem" style={{ display: "flex", gap: 8, marginTop: 20 }}>
+            <form onSubmit={sendMessage} aria-label="Enviar mensagem" style={{ display: "grid", gap: 8, marginTop: 20 }}>
               <label htmlFor="message-body" className="sr-only">Mensagem</label>
               <textarea
                 id="message-body"
