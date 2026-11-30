@@ -26,10 +26,7 @@ export default function Home() {
     <main className="page-shell">
       <header className="topbar">
         <Link className="wordmark" href="/" aria-label="Polychat início">
-          <span className="wordmark-symbol" aria-hidden="true">
-            P
-          </span>
-          <span>polychat</span>
+<span>polychat</span>
         </Link>
         <div className="topbar-actions">
           <span className="topbar-context">AMBIENTE CORPORATIVO</span>
@@ -66,8 +63,7 @@ export default function Home() {
           <div className="panel-orbit orbit-one" />
           <div className="panel-orbit orbit-two" />
           <div className="panel-content">
-            <div className="panel-mark">P</div>
-            <p className="panel-label">POLYCHAT</p>
+<p className="panel-label">POLYCHAT</p>
             <p className="panel-caption">Comunicação. Colaboração. Segurança.</p>
             <div className="panel-divider" />
             <div className="panel-meta">
