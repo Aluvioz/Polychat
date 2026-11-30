@@ -240,11 +240,20 @@ jobs:
           assert.ok(auditBody.events.some(e=>e.actor_profile_id===tiUser.id && e.event_type==='admin.login.succeeded'));
           console.log('PASS: real TI HTTP login, persisted audit event and protected audit search');
 
+          const deactivate=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set is_active=false where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(deactivate.includes(tiUser.id),'Expected TI profile deactivation');
+          const inactiveTiLogin=await login(tiUsername,tiPassword);
+          assert.equal(inactiveTiLogin.status,401,'Inactive TI cannot start a new session');
+          const inactiveTiAudit=await fetch('http://127.0.0.1:3000/api/admin/audit?limit=10',{headers:{cookie:tiCookie,'user-agent':desktopUA}});
+          assert.equal(inactiveTiAudit.status,401,'Previously-issued TI session cannot query audit after deactivation');
+          const reactivate=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set is_active=true where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(reactivate.includes(tiUser.id),'Expected TI profile reactivation for remaining test');
+
           const failedTiLogin=await login(tiUsername,'Wrong-'+randomUUID());
           assert.equal(failedTiLogin.status,401,'Known TI wrong password must be rejected');
           const failedAudit=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from public.privileged_action_audit where actor_profile_id is null and event_type='admin.login.failed' and outcome='failure'"],{encoding:'utf8'}).trim();
-          assert.ok(Number(failedAudit)>=1,'Expected failed TI login audit event without unvalidated actor');
-          console.log('PASS: known TI authentication failure audited without trusting client actor');
+          assert.ok(Number(failedAudit)>=2,'Expected inactive-account and wrong-password TI login failure events without unvalidated actor');
+          console.log('PASS: inactive TI login/session denied and known TI authentication failures audited without trusting client actor');
           NODE
 
       - name: Stop disposable Supabase stack
