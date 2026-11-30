@@ -26,6 +26,7 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
 
       - name: Prepare isolated clean-install workspace
         shell: bash
@@ -41,6 +42,7 @@ jobs:
           integration_tests=(
             supabase/tests/issue_112_group_admin.integration.sql
             supabase/tests/issue_113_membership.integration.sql
+            supabase/tests/issue_124_privileged_audit.integration.sql
             supabase/tests/issue_107_direct_conversation_rpc.integration.sql
             supabase/tests/issue_107_active_profile_search.integration.sql
             supabase/tests/issue_107_recent_conversations.integration.sql
@@ -88,6 +90,7 @@ jobs:
           integration_tests=(
             supabase/tests/issue_112_group_admin.integration.sql
             supabase/tests/issue_113_membership.integration.sql
+            supabase/tests/issue_124_privileged_audit.integration.sql
             supabase/tests/issue_107_direct_conversation_rpc.integration.sql
             supabase/tests/issue_107_active_profile_search.integration.sql
             supabase/tests/issue_107_recent_conversations.integration.sql
@@ -199,9 +202,69 @@ jobs:
           assert.equal(wrong.status,401); assert.equal(unknown.status,401);
           assert.deepEqual(await wrong.json(),await unknown.json());
           console.log('PASS: same generic HTTP rejection for wrong password and unknown account');
+
+          const userCookie=cookies.map(c=>c.split(';')[0]).join('; ');
+          const desktopUA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+          const ordinaryUserAudit=await fetch('http://127.0.0.1:3000/api/admin/audit?limit=10',{headers:{cookie:userCookie,'user-agent':desktopUA}});
+          assert.equal(ordinaryUserAudit.status,403,'Ordinary user must not query privileged audit');
+          console.log('PASS: ordinary user denied by protected audit route');
+
+          const tiUsername='qa127_ti_'+randomUUID().replaceAll('-','').slice(0,12);
+          const tiPassword='Qa127!'+randomUUID();
+          const tiCreate=await fetch(url+'/auth/v1/admin/users',{method:'POST',headers:adminHeaders,body:JSON.stringify({email:tiUsername+'@example.invalid',password:tiPassword,email_confirm:true})});
+          assert.ok(tiCreate.ok,'TI Auth fixture HTTP '+tiCreate.status);
+          const tiUser=await tiCreate.json();
+          assert.match(tiUser.id,/^[0-9a-f-]{36}$/);
+          const tiProfile=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set username='"+tiUsername+"',role='ti',is_active=true where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(tiProfile.includes(tiUser.id),'Expected active TI profile fixture');
+
+          const tiLogin=await login(tiUsername,tiPassword);
+          assert.equal(tiLogin.status,200,'Positive TI HTTP login status');
+          const tiBody=await tiLogin.json();
+          assert.deepEqual(tiBody.user,{id:tiUser.id,username:tiUsername,role:'ti'});
+          const tiCookies=tiLogin.headers.getSetCookie();
+          const tiCookie=tiCookies.map(c=>c.split(';')[0]).join('; ');
+          for(const name of ['polychat_access_token','polychat_refresh_token']) {
+            const c=tiCookies.find(x=>x.startsWith(name+'='));
+            assert.ok(c && /HttpOnly/i.test(c) && /Secure/i.test(c) && /SameSite=Lax/i.test(c),'TI secure cookie attributes');
+          }
+          assert.equal(tiLogin.headers.get('cache-control'),'no-store');
+
+          const successAudit=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from public.privileged_action_audit where actor_profile_id='"+tiUser.id+"' and event_type='admin.login.succeeded' and outcome='success'"],{encoding:'utf8'}).trim();
+          assert.equal(successAudit,'1','Expected persisted TI login success audit event');
+
+          const auditSearch=await fetch('http://127.0.0.1:3000/api/admin/audit?eventType=admin.login.succeeded&limit=20',{headers:{cookie:tiCookie,'user-agent':desktopUA}});
+          assert.equal(auditSearch.status,200,'Active TI can query protected audit endpoint');
+          assert.equal(auditSearch.headers.get('cache-control'),'no-store');
+          const auditBody=await auditSearch.json();
+          assert.ok(auditBody.events.some(e=>e.actor_profile_id===tiUser.id && e.event_type==='admin.login.succeeded'));
+          console.log('PASS: real TI HTTP login, persisted audit event and protected audit search');
+
+          const deactivate=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set is_active=false where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(deactivate.includes(tiUser.id),'Expected TI profile deactivation');
+          const inactiveTiLogin=await login(tiUsername,tiPassword);
+          assert.equal(inactiveTiLogin.status,401,'Inactive TI cannot start a new session');
+          const inactiveTiAudit=await fetch('http://127.0.0.1:3000/api/admin/audit?limit=10',{headers:{cookie:tiCookie,'user-agent':desktopUA}});
+          assert.equal(inactiveTiAudit.status,401,'Previously-issued TI session cannot query audit after deactivation');
+          const reactivate=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set is_active=true where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(reactivate.includes(tiUser.id),'Expected TI profile reactivation for remaining test');
+
+          const failedTiLogin=await login(tiUsername,'Wrong-'+randomUUID());
+          assert.equal(failedTiLogin.status,401,'Known TI wrong password must be rejected');
+          const failedAudit=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from public.privileged_action_audit where actor_profile_id is null and event_type='admin.login.failed' and outcome='failure'"],{encoding:'utf8'}).trim();
+          assert.ok(Number(failedAudit)>=2,'Expected inactive-account and wrong-password TI login failure events without unvalidated actor');
+          console.log('PASS: inactive TI login/session denied and known TI authentication failures audited without trusting client actor');
           NODE
 
       - name: Stop disposable Supabase stack
         if: always()
-        working-directory: ${{ runner.temp }}/polychat-clean
-        run: supabase stop --no-backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          workspace="$RUNNER_TEMP/polychat-clean"
+          if [[ -f "$workspace/supabase/config.toml" ]]; then
+            cd "$workspace"
+            supabase stop --no-backup
+          else
+            echo "Supabase workspace was not initialized; nothing to stop."
+          fi
