@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 function headers(key: string, token?: string) {
   return {
     apikey: key,
-    ...(token ? { Authorization: \`Bearer \${token}\` } : {}),
+    ...(token ? { Authorization: "Bearer " + token } : {}),
   };
 }
 
@@ -18,7 +18,7 @@ async function auditDownload(
   attachmentId: string,
   privileged: boolean,
 ) {
-  const response = await fetch(\`\${baseUrl}/rest/v1/audit_events\`, {
+  const response = await fetch(baseUrl + "/rest/v1/audit_events", {
     method: "POST",
     headers: {
       ...headers(secretKey),
@@ -52,7 +52,8 @@ export async function GET(
     );
   }
 
-  const { attachmentId } = await context.params;
+  const params = await context.params;
+  const attachmentId = params.attachmentId;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(attachmentId)) {
     return NextResponse.json({ error: "Anexo não encontrado." }, { status: 404 });
   }
@@ -64,9 +65,9 @@ export async function GET(
     return NextResponse.json({ error: "Armazenamento indisponível." }, { status: 503 });
   }
 
-  const profileUrl = new URL(\`\${baseUrl}/rest/v1/profiles\`);
+  const profileUrl = new URL(baseUrl + "/rest/v1/profiles");
   profileUrl.searchParams.set("select", "role,is_active");
-  profileUrl.searchParams.set("id", \`eq.\${authorization.session.user.id}\`);
+  profileUrl.searchParams.set("id", "eq." + authorization.session.user.id);
   profileUrl.searchParams.set("limit", "1");
   const profileResponse = await fetch(profileUrl, {
     headers: headers(secretKey),
@@ -82,12 +83,12 @@ export async function GET(
   }
   const isTi = profile.role === "ti";
 
-  const attachmentUrl = new URL(\`\${baseUrl}/rest/v1/attachments\`);
+  const attachmentUrl = new URL(baseUrl + "/rest/v1/attachments");
   attachmentUrl.searchParams.set(
     "select",
     "id,storage_reference,original_filename,mime_type,size_bytes,scan_status,released_at",
   );
-  attachmentUrl.searchParams.set("id", \`eq.\${attachmentId}\`);
+  attachmentUrl.searchParams.set("id", "eq." + attachmentId);
   attachmentUrl.searchParams.set("limit", "1");
   const attachmentResponse = await fetch(attachmentUrl, {
     headers: isTi
@@ -103,8 +104,6 @@ export async function GET(
   if (!attachment) {
     return NextResponse.json({ error: "Anexo não encontrado." }, { status: 404 });
   }
-  // Active TI can inspect blocked files during an investigation. Normal users
-  // can download only a clean result or a separately audited exceptional release.
   if (attachment.scan_status !== "clean" && !attachment.released_at && !isTi) {
     return NextResponse.json(
       { error: "Anexo indisponível: análise pendente, bloqueada ou inconclusiva." },
@@ -112,14 +111,14 @@ export async function GET(
     );
   }
 
-  // No signed URL is issued. Every request rechecks the current membership via
-  // attachments_select_authorized/RLS; a removed participant cannot reuse it.
+  // Proxy only: no bearer signed URL is issued. Every request rechecks current
+  // membership through attachments_select_authorized/RLS.
   const objectPath = String(attachment.storage_reference)
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const objectResponse = await fetch(
-    \`\${baseUrl}/storage/v1/object/attachments/\${objectPath}\`,
+    baseUrl + "/storage/v1/object/attachments/" + objectPath,
     { headers: headers(secretKey), cache: "no-store" },
   );
   if (!objectResponse.ok) {
@@ -127,13 +126,7 @@ export async function GET(
   }
 
   try {
-    await auditDownload(
-      baseUrl,
-      secretKey,
-      authorization.session.user.id,
-      attachmentId,
-      isTi,
-    );
+    await auditDownload(baseUrl, secretKey, authorization.session.user.id, attachmentId, isTi);
   } catch {
     return NextResponse.json({ error: "Não foi possível registrar a auditoria." }, { status: 503 });
   }
@@ -144,7 +137,7 @@ export async function GET(
     headers: {
       "Content-Type": String(attachment.mime_type),
       "Content-Length": String(attachment.size_bytes),
-      "Content-Disposition": \`attachment; filename*=UTF-8''\${encodeURIComponent(filename)}\`,
+      "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
       "Cache-Control": "private, no-store, max-age=0",
       Pragma: "no-cache",
       "X-Content-Type-Options": "nosniff",
