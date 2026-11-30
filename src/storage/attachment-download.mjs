@@ -109,7 +109,7 @@ export async function downloadAttachment({
 
   const rows = await metadataResponse.json().catch(() => null);
   const attachment = Array.isArray(rows) ? rows[0] : null;
-  if (!attachment) throw new AttachmentDownloadError("Anexo não encontrado.", 404);
+  if (!attachment || attachment.id !== attachmentId) {\n    throw new AttachmentDownloadError("Anexo não encontrado.", 404);\n  }
 
   // Ordinary users may download only files explicitly marked clean by the
   // FORD scanner. TI investigation downloads are separately audited below.
