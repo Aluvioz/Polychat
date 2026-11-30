@@ -974,3 +974,15 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
   color: var(--pc-brand-700); font-weight: 700;
 }
 .skip-link:focus { top: 12px; }
+
+
+/* Preserve the 44px minimum target size in compact conversation controls. */
+.conversations-logout,
+.conversations-refresh,
+.conversations-state button,
+.history-older,
+.conversation-new-link,
+.directory-search-row button,
+.directory-results button {
+  min-height: 44px;
+}
