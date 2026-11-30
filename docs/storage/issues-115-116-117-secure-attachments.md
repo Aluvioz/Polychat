@@ -38,7 +38,8 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 - `POST /api/admin/attachments/:attachmentId/release`: TI ativo exige justificativa de 10–500 caracteres, grava autor/data/motivo sem sobrescrever o resultado original e registra `attachment_released`.
 - Mudanças de quota/capacidade geram `configuration_changed`; downloads geram `attachment_downloaded`.
 - Tela de conversa recebeu seleção múltipla PDF/JPEG, status de análise, retry de upload e links de download protegidos.
-- No fluxo atual, o anexo é enviado após a persistência de uma mensagem de texto; envio de arquivo sem texto não foi habilitado porque exigiria alterar o contrato transacional do serviço de mensagens.
+- O envio pode conter texto + anexos ou somente anexos. Para envio somente com anexos, o serviço persiste uma mensagem com `body = null` e chave de idempotência antes de enviar os arquivos; a UI apresenta essa mensagem como `Anexo`.
+- O endpoint cria os metadados usando o JWT do usuário. A policy `attachments_insert_member` continua autorizando somente anexos de mensagens próprias em conversas com membership ativo.
 
 ### Viabilidade de áudio
 
@@ -47,7 +48,7 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 - Para uma implementação posterior seriam necessárias decisões explícitas de PO/FORD sobre formatos, duração, tamanho, análise antimalware e experiência de reprodução.
 - Conclusão desta análise: viável em princípio, mas fora do escopo autorizado e não implementado.
 
-## Migration
+## Migrations
 
 `20261130195000_issue_117_attachment_scan_and_release.sql`:
 - Estados `pending`, `clean`, `blocked`, `inconclusive`.
@@ -57,6 +58,12 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 - Trigger transacional de quota individual e capacidade global.
 - Funções de trigger sem execução direta para `anon`/`authenticated`; função SECURITY DEFINER não fica exposta como RPC.
 - Não abre acesso direto ao bucket nem altera as policies de leitura existentes.
+
+`20261130232000_issue_213_grant_authenticated_attachment_insert.sql`:
+- Concede somente `INSERT` em `public.attachments` para `authenticated`, necessário para o endpoint registrar metadados com o JWT do usuário.
+- A policy RLS existente `attachments_insert_member` permanece como limite de autorização.
+- O trigger `attachments_server_managed_state` continua zerando/protegendo os campos de scan e liberação enviados pelo cliente.
+- Verificação no projeto de desenvolvimento: `authenticated` tem `INSERT`; `anon` não tem.
 
 ## Estado observado no Supabase de desenvolvimento
 
@@ -91,12 +98,12 @@ Os workflows de CI, instalação limpa do Supabase e UX/browser passaram no HEAD
 5. Confirmar eventos `attachment_downloaded` e `attachment_released` na auditoria.
 6. Validar liberação excepcional por TI com justificativa.
 7. Scanner EICAR permanece demonstrativo; não é antivírus genérico.
-8. Envio sem texto não está habilitado.
+8. Enviar somente PDF/JPEG sem preencher o campo de texto; confirmar que a mensagem aparece como `Anexo` e o arquivo fica disponível após análise.
 
 ## Segurança e publicação
 
 - Nenhuma Issue foi alterada.
 - Nenhuma PR não merged foi usada como base.
-- Migration e quotas aplicadas somente ao Supabase de desenvolvimento/homologação.
+- Migrations e quotas aplicadas somente ao Supabase de desenvolvimento/homologação.
 - Nenhuma alteração de produção foi feita.
 - PR #213 permanece Draft para validação SQA e Tech Lead. Produção deve receber um único deploy após aprovação e merge; o Preview é somente para validação.
