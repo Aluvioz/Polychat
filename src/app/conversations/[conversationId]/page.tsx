@@ -435,37 +435,86 @@ export default function ConversationHistoryPage() {
               </ol>
             )}
             {!hasMore && messages.length > 0 ? <p className="history-end">Início do histórico disponível</p> : null}
-            <form onSubmit={sendMessage} aria-label="Enviar mensagem" style={{ display: "grid", gap: 8, marginTop: 20 }}>
-              <label htmlFor="message-body" className="sr-only">Mensagem</label>
+            <form className="history-composer" onSubmit={sendMessage} aria-label="Enviar mensagem">
+              <label htmlFor="message-body">Mensagem</label>
               <textarea
                 id="message-body"
+                className="history-composer-textarea"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Escreva uma mensagem..."
-                rows={2}
+                rows={3}
                 disabled={sending || Boolean(pendingMessage)}
-                style={{ flex: 1, resize: "vertical", border: "1px solid #cbd5e1", borderRadius: 8, padding: 12, font: "inherit" }}
               />
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label htmlFor="attachment-files" style={{ fontSize: 13, fontWeight: 600 }}>
-                  Anexar PDF/JPEG (até 5 arquivos)
-                </label>
+              <section className="attachment-picker" aria-labelledby="attachment-picker-title">
+                <div className="attachment-picker-heading">
+                  <div>
+                    <h2 id="attachment-picker-title">Anexos</h2>
+                    <p>PDF ou JPEG · até 5 arquivos · 10 MB por arquivo</p>
+                  </div>
+                  <span className="attachment-count">{selectedFiles.length}/5</span>
+                </div>
                 <input
-                  key={selectedFiles.length}
                   id="attachment-files"
+                  className="attachment-input"
                   type="file"
                   accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg"
                   multiple
-                  onChange={(event) => setSelectedFiles(Array.from(event.target.files ?? []))}
-                  disabled={sending || Boolean(pendingMessage)}
+                  onChange={(event) => {
+                    const incoming = Array.from(event.currentTarget.files ?? []);
+                    event.currentTarget.value = "";
+                    if (incoming.length + selectedFiles.length > 5) {
+                      setSendStatus("Você pode anexar no máximo 5 arquivos por mensagem.");
+                      return;
+                    }
+                    const oversized = incoming.find((file) => file.size > 10 * 1024 * 1024);
+                    if (oversized) {
+                      setSendStatus(`“${oversized.name}” excede o limite de 10 MB.`);
+                      return;
+                    }
+                    const invalid = incoming.find((file) => !/\.(pdf|jpe?g)$/i.test(file.name) ||
+                      !["application/pdf", "image/jpeg"].includes(file.type));
+                    if (invalid) {
+                      setSendStatus(`“${invalid.name}” não é PDF/JPEG válido para seleção.`);
+                      return;
+                    }
+                    setSelectedFiles((current) => [...current, ...incoming]);
+                    setSendStatus("");
+                  }}
+                  disabled={sending || Boolean(pendingMessage) || selectedFiles.length >= 5}
                 />
+                <label className="attachment-select-button" htmlFor="attachment-files">
+                  <span aria-hidden="true">＋</span>
+                  Selecionar arquivos
+                </label>
                 {selectedFiles.length > 0 ? (
-                  <small>{selectedFiles.map((file) => file.name).join(" · ")}</small>
-                ) : null}
-                <button type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
-                  {sending ? "Enviando..." : "Enviar"}
-                </button>
-              </div>
+                  <ul className="attachment-selected-list" aria-label="Arquivos selecionados">
+                    {selectedFiles.map((file, index) => (
+                      <li key={`${file.name}-${file.size}-${index}`}>
+                        <span className="attachment-file-icon" aria-hidden="true">PDF</span>
+                        <span className="attachment-file-details">
+                          <strong>{file.name}</strong>
+                          <small>{(file.size / (1024 * 1024)).toFixed(2)} MB</small>
+                        </span>
+                        <button
+                          type="button"
+                          className="attachment-remove"
+                          aria-label={`Remover ${file.name}`}
+                          disabled={sending || Boolean(pendingMessage)}
+                          onClick={() => setSelectedFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                        >
+                          Remover
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="attachment-empty">Nenhum arquivo selecionado.</p>
+                )}
+              </section>
+              <button className="history-send-button" type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
+                {sending ? "Enviando..." : "Enviar mensagem"}
+              </button>
             </form>
             {pendingMessage ? (
               <div role="status" aria-live="polite">
