@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function apiHeaders(key: string) {
-  return { apikey: key, Authorization: `Bearer ${key}` };
+  return { apikey: key };
 }
 
 export async function POST(
