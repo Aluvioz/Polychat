@@ -416,9 +416,19 @@ export default function ConversationHistoryPage() {
                           {message.attachments.map((attachment) => (
                             <li key={attachment.id}>
                               {attachment.scanStatus === "clean" || attachment.releasedAt ? (
-                                <a href={"/api/attachments/" + attachment.id + "/download"}>
-                                  {attachment.filename}
-                                </a>
+                                <div className="history-attachment-actions">
+                                  <span className="history-attachment-name">{attachment.filename}</span>
+                                  <a
+                                    href={"/api/attachments/" + attachment.id + "/download?inline=1"}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Visualizar
+                                  </a>
+                                  <a href={"/api/attachments/" + attachment.id + "/download"} download={attachment.filename}>
+                                    Baixar
+                                  </a>
+                                </div>
                               ) : (
                                 <span>{attachment.filename} — {attachment.scanStatus === "blocked" ? "bloqueado" : "aguardando análise"}</span>
                               )}
