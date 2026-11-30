@@ -26,7 +26,7 @@ export default function Home() {
     <main className="page-shell">
       <header className="topbar">
         <Link className="wordmark" href="/" aria-label="Polychat início">
-<span>polychat</span>
+<span>Polychat</span>
         </Link>
         <div className="topbar-actions">
           <span className="topbar-context">AMBIENTE CORPORATIVO</span>
