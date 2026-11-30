@@ -1,13 +1,13 @@
 .ti-console {
-  --ti-blue: #00095b;
-  --ti-deep-blue: #00142e;
-  --ti-sky-blue: #066fef;
-  --ti-white: #ffffff;
-  --ti-neutral: #f0f0f0;
-  --ti-ink: #0f0f0f;
-  --ti-muted: #475569;
-  --ti-border: #64748b;
-  --ti-focus: #b45309;
+  --ti-blue: var(--pc-brand-700, #00095b);
+  --ti-deep-blue: var(--pc-brand-900, #00142e);
+  --ti-sky-blue: var(--pc-brand-600, #066fef);
+  --ti-white: var(--pc-surface, #ffffff);
+  --ti-neutral: var(--pc-background, #f0f0f0);
+  --ti-ink: var(--pc-ink, #0f0f0f);
+  --ti-muted: var(--pc-text-secondary, #475569);
+  --ti-border: var(--pc-border, #64748b);
+  --ti-focus: var(--pc-focus, #b45309);
   display: grid;
   min-height: 100vh;
   grid-template-columns: 272px minmax(0, 1fr);
