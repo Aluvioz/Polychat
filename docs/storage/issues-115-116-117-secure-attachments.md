@@ -59,7 +59,7 @@ A branch parte de `main` (sem commits de PRs não merged) e mantém as Issues or
 - Funções de trigger sem execução direta para `anon`/`authenticated`; função SECURITY DEFINER não fica exposta como RPC.
 - Não abre acesso direto ao bucket nem altera as policies de leitura existentes.
 
-`20261130232000_issue_213_grant_authenticated_attachment_insert.sql`:
+`20261130231639_issue_213_grant_authenticated_attachment_insert.sql`:
 - Concede somente `INSERT` em `public.attachments` para `authenticated`, necessário para o endpoint registrar metadados com o JWT do usuário.
 - A policy RLS existente `attachments_insert_member` permanece como limite de autorização.
 - O trigger `attachments_server_managed_state` continua zerando/protegendo os campos de scan e liberação enviados pelo cliente.
