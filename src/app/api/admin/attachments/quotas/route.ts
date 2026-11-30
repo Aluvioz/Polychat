@@ -127,6 +127,7 @@ export async function POST(request: NextRequest) {
       actor_profile_id: authorization.session.user.id,
       event_type: "configuration_changed",
       resource_type: "configuration",
+      resource_id: quotaBytes === undefined ? authorization.session.user.id : profileId,
       outcome: "success",
       metadata: {
         setting: "attachment_storage_limits",
