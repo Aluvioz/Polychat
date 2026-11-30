@@ -2,7 +2,7 @@
 
 **Projeto:** Polychat — aplicação de comunicação interna da FORD  
 **Issue:** [#126 — Definir plano de testes e rastreabilidade requisito-caso](https://github.com/Aluvioz/Polychat/issues/126)  
-**Versão:** 0.11 — 30/11/2026  
+**Versão:** 0.12 — 30/11/2026  
 **Status:** proposta de QA/PO para revisão; não representa homologação nem execução de testes  
 **Responsáveis pela validação:** SQA, desenvolvimento, liderança técnica e PO, conforme o tipo de teste
 
@@ -276,7 +276,7 @@ Os casos abaixo são especificações de teste. O executor deve completar pré-c
 | TC-SEC-017 | Tentar consultar/alterar recibo de leitura de outro usuário | Acesso a estado de leitura é limitado ao contexto autorizado; manipulação de identificador não expõe leitura de terceiros | RF-019; não implementado |
 | TC-SEC-018 | Usuário tenta editar/excluir mensagem; TI executa ação privilegiada | Usuário é negado no servidor; TI é autorizado e a ação é auditada | RF-020; não implementado |
 | TC-SEC-019 | Usuário tenta exportar conversa; TI exporta conversa | Usuário é negado; exportação TI é autorizada e auditada, sem exigir justificativa ou segunda aprovação | RF-021; não implementado |
-| TC-SEC-020 | Usuário tenta consultar/modificar auditoria; TI consulta/gerencia registros | Usuário é negado; TI autorizado; logs não são alteráveis por usuários e não sofrem exclusão automática | Parcial: SQL #124 validou privilégios de `anon`/`authenticated`, acesso restrito a `service_role` e trigger append-only; negação/autorizações na rota HTTP serão verificadas pelo workflow #46528636029, ainda pendente |
+| TC-SEC-020 | Usuário tenta consultar/modificar auditoria; TI consulta/gerencia registros | Usuário é negado; TI autorizado; logs não são alteráveis por usuários e não sofrem exclusão automática | Parcial: SQL #124 validou privilégios de `anon`/`authenticated`, acesso restrito a `service_role` e trigger append-only; workflow #46528636029 confirmou Usuário 403 e TI ativo 200; novo cenário de TI desativado/sessão revogada está no workflow #46529317825, ainda pendente |
 | TC-SEC-021 | Tentar baixar anexo usando sessão/identidade com permissão de upload, mas sem autorização vigente para download; repetir por ID conhecido e URL direta | Upload não concede automaticamente permissão de download; cada operação valida autorização atual no servidor; acesso não autorizado é negado e não revela conteúdo |
 | TC-SEC-022 | Tentar usar link temporário de download após o limite máximo de cinco minutos | Link expirado não permite novo acesso; expiração deve ser verificada no servidor/componente de entrega |
 | TC-SEC-023 | Emitir link temporário para participante e, antes do download, remover esse participante da conversa | O acesso ao anexo é revogado imediatamente, inclusive para link emitido anteriormente; a tentativa posterior é negada e registrada conforme política de auditoria |
@@ -472,6 +472,7 @@ A execução deve ocorrer por fatias, acompanhando a disponibilidade das funcion
 - 30/11/2026 — v0.9: registra a execução de TC-INT-014/RF-022 por ambiente, branch, commit, dados sintéticos, procedimento, resultado e estado de aprovação; separa a aprovação técnica do subescopo PostgreSQL da aprovação formal do requisito.
 - 30/11/2026 — v0.10: registra o workflow clean-install #46528636029 com login TI HTTP e pesquisa protegida em Supabase local descartável, distinguindo execução local de homologação hospedada.
 - 30/11/2026 — v0.11: registra cinco cenários browser da tela de login e resultado axe sem violações; delimita que são evidências parciais de viewport/UI, não homologação em dispositivos físicos ou certificação de acessibilidade.
+- 30/11/2026 — v0.12: registra que a PR #124 adicionou cenário de TI desativado e revogação de sessão, mantendo-o como pendente até o workflow #46529317825 concluir.
 
 ## 18. Snapshot de rastreabilidade e estados independentes — 30/11/2026
 
@@ -621,7 +622,7 @@ O resultado acima aprova somente a execução técnica observada do subescopo Po
 | Implementado | Sim — roteiro e workflow na branch da PR #124 |
 | Executado | Sim — subescopo HTTP local concluído |
 | Aprovado formalmente | Não — SQA/Tech Lead ainda precisam revisar; a execução automatizada não substitui aprovação formal |
-| Dependência / limite | Homologação em deployment hospedado não executada; operações administrativas sem handlers e cobertura integral do catálogo continuam pendentes |
+| Dependência / limite | Homologação em deployment hospedado não executada; operações administrativas sem handlers e cobertura integral do catálogo continuam pendentes. A branch da PR #124 adicionou um teste extra de TI desativado/sessão revogada no commit `12c22f25b6eba5e0e04b75bd76d94d80fd645331`; workflow #46529317825 ainda não concluiu na última consulta |
 
 O workflow valida o comportamento local integrado da branch e não deve ser descrito como homologação FORD ou prova de funcionamento em produção. O subescopo executado não conclui integralmente TC-INT-014, TC-SEC-020, TC-E2E-019, RF-022 ou RNF-004.
 
@@ -643,3 +644,6 @@ O workflow valida o comportamento local integrado da branch e não deve ser desc
 | Dependência | Issue #129 e matriz completa de dispositivos; este resultado é evidência parcial de compatibilidade/acessibilidade |
 
 A evidência de browser acima não substitui o teste HTTP real de login TI descrito na seção 10.5 e não representa certificação ou conformidade integral de acessibilidade.
+
+
+**Atualização de execução pendente (30/11/2026):** após o workflow #46528636029 passar, a PR #124 adicionou um cenário HTTP para TI desativado: negar novo login e negar a sessão previamente emitida na rota de auditoria após a desativação do perfil. O novo workflow #46529317825 estava em execução na última consulta. Até sua conclusão, esse cenário permanece especificado/implementado, mas não deve ser contado como executado ou aprovado.
