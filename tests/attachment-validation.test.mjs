@@ -56,3 +56,23 @@ test("blocks the EICAR demonstration signature", async () => {
 test("keeps invalid scanner input inconclusive", async () => {
   assert.equal((await scanAttachment(new Uint8Array())).status,"inconclusive");
 });
+
+test("removes JPEG APP1 metadata before returning bytes", () => {
+  const app1 = new Uint8Array([
+    0xff,0xe1,0x00,0x10,
+    0x45,0x78,0x69,0x66,0x00,0x00,0x01,0x02,0x03,0x04,0x05,0x06,
+  ]);
+  const withExif = new Uint8Array([
+    ...jpeg.subarray(0,2),
+    ...app1,
+    ...jpeg.subarray(2),
+  ]);
+  const result = validateAttachment({
+    filename:"photo.jpeg",
+    mimeType:"image/jpeg",
+    bytes:withExif,
+  });
+  assert.equal(result.ok,true);
+  assert.equal(result.metadataRemoved,true);
+  assert.equal(result.bytes.length, jpeg.length);
+});
