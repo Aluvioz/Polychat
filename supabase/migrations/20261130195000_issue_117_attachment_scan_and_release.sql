@@ -107,6 +107,14 @@ declare
   user_used bigint;
   global_used bigint;
 begin
+  -- Trusted server-role operations (for controlled administrative flows and
+  -- isolated integration fixtures) do not pass through end-user quota checks.
+  -- The application upload endpoint inserts with the caller JWT, so real user
+  -- uploads always execute the checks below.
+  if coalesce(auth.role(), '') = 'service_role' then
+    return new;
+  end if;
+
   select m.sender_profile_id
     into owner_profile_id
     from public.messages m
