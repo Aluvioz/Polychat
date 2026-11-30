@@ -2,7 +2,7 @@
 
 **Projeto:** Polychat — aplicação de comunicação interna da FORD  
 **Issue:** [#126 — Definir plano de testes e rastreabilidade requisito-caso](https://github.com/Aluvioz/Polychat/issues/126)  
-**Versão:** 0.10 — 30/11/2026  
+**Versão:** 0.11 — 30/11/2026  
 **Status:** proposta de QA/PO para revisão; não representa homologação nem execução de testes  
 **Responsáveis pela validação:** SQA, desenvolvimento, liderança técnica e PO, conforme o tipo de teste
 
@@ -471,6 +471,7 @@ A execução deve ocorrer por fatias, acompanhando a disponibilidade das funcion
 - 30/11/2026 — v0.8: incorpora a execução do teste SQL de auditoria privilegiada da branch da PR #124 no Polyford de desenvolvimento (12/12, rollback e zero fixtures remanescentes); atualiza o critério de integração PostgreSQL/RLS e mantém pendente a validação HTTP TI e a cobertura integral dos requisitos.
 - 30/11/2026 — v0.9: registra a execução de TC-INT-014/RF-022 por ambiente, branch, commit, dados sintéticos, procedimento, resultado e estado de aprovação; separa a aprovação técnica do subescopo PostgreSQL da aprovação formal do requisito.
 - 30/11/2026 — v0.10: registra o workflow clean-install #46528636029 com login TI HTTP e pesquisa protegida em Supabase local descartável, distinguindo execução local de homologação hospedada.
+- 30/11/2026 — v0.11: registra cinco cenários browser da tela de login e resultado axe sem violações; delimita que são evidências parciais de viewport/UI, não homologação em dispositivos físicos ou certificação de acessibilidade.
 
 ## 18. Snapshot de rastreabilidade e estados independentes — 30/11/2026
 
@@ -623,3 +624,22 @@ O resultado acima aprova somente a execução técnica observada do subescopo Po
 | Dependência / limite | Homologação em deployment hospedado não executada; operações administrativas sem handlers e cobertura integral do catálogo continuam pendentes |
 
 O workflow valida o comportamento local integrado da branch e não deve ser descrito como homologação FORD ou prova de funcionamento em produção. O subescopo executado não conclui integralmente TC-INT-014, TC-SEC-020, TC-E2E-019, RF-022 ou RNF-004.
+
+
+### 10.6 Registro de execução — TC-COMP-001/002 e TC-A11Y-001 (interface de login)
+
+| Campo | Registro observado |
+|---|---|
+| Casos / requisitos | TC-COMP-001 e TC-COMP-002 (somente interface de login e viewports testados); TC-A11Y-001 (varredura automatizada axe dos estados inicial e erro) |
+| Commit de código testado | `399612d14a803e4f85a5d70b93461eef21c72cee` |
+| Branch | `feat/issue-124-audit-login-query` (PR #124) |
+| Execução | GitHub Actions [UX #46528635979](https://github.com/Aluvioz/Polychat/actions/runs/46528635979), 30/11/2026 |
+| Cenários | Chromium mobile 320px; Chromium mobile 390px; WebKit mobile 390px; Chromium desktop 1280px; Firefox desktop 1280px |
+| Resultado observado | Cinco subtestes Playwright aprovados; axe reportou zero violações nos estados inicial e de erro; artefato `ux129-login-browser-evidence.zip` (ID 15431007151) |
+| Limites | Erro de login usa resposta simulada; não comprova autenticação real. Não cobre Edge, dispositivos físicos Android/iOS, todas as telas, leitor de tela real ou homologação FORD |
+| Implementado | Sim — teste browser existente executado no workflow |
+| Executado | Sim — cinco cenários |
+| Aprovado formalmente | Não — revisão SQA/Tech Lead e avaliação completa permanecem pendentes |
+| Dependência | Issue #129 e matriz completa de dispositivos; este resultado é evidência parcial de compatibilidade/acessibilidade |
+
+A evidência de browser acima não substitui o teste HTTP real de login TI descrito na seção 10.5 e não representa certificação ou conformidade integral de acessibilidade.
