@@ -73,6 +73,21 @@ function stripJpegExif(bytes) {
   return null;
 }
 
+/**
+ * @returns {{
+ *   ok: true;
+ *   filename: string;
+ *   extension: string;
+ *   mimeType: string;
+ *   sizeBytes: number;
+ *   bytes: Uint8Array;
+ *   metadataRemoved?: boolean;
+ * } | {
+ *   ok: false;
+ *   status: 400 | 413 | 415;
+ *   reason: string;
+ * }}
+ */
 export function validateAttachment({ filename, mimeType, bytes }) {
   const normalizedFilename = safeFilename(filename);
   if (!normalizedFilename || !(bytes instanceof Uint8Array)) {
