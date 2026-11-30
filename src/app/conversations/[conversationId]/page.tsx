@@ -25,7 +25,7 @@ type Message = {
   attachments?: Attachment[];
 };
 type Cursor = { createdAt: string; messageId: string };
-type PendingMessage = { body: string; clientMessageId: string };
+type PendingMessage = { body: string | null; clientMessageId: string; attachmentOnly: boolean };
 
 function formatMessageDate(value: string) {
   const date = new Date(value);
@@ -306,11 +306,10 @@ export default function ConversationHistoryPage() {
       setSendStatus("Conclua ou tente novamente o envio dos anexos pendentes antes de enviar outra mensagem.");
       return;
     }
-    if (selectedFiles.length > 0 && !body) {
-      setSendStatus("Escreva uma mensagem para acompanhar os anexos.");
+    if (!body && selectedFiles.length === 0) {
+      setSendStatus("Escreva uma mensagem ou selecione ao menos um anexo.");
       return;
     }
-    if (!body) return;
     if (selectedFiles.length > 5) {
       setSendStatus("Cada mensagem aceita no máximo 5 anexos.");
       return;
@@ -319,7 +318,11 @@ export default function ConversationHistoryPage() {
       setSendStatus("Cada arquivo deve ter no máximo 10 MB.");
       return;
     }
-    const pending = { body, clientMessageId: crypto.randomUUID() };
+    const pending = {
+      body: body || null,
+      clientMessageId: crypto.randomUUID(),
+      attachmentOnly: !body && selectedFiles.length > 0,
+    };
     setDraft("");
     setPendingMessage(pending);
     setSending(true);
@@ -512,8 +515,16 @@ export default function ConversationHistoryPage() {
                   <p className="attachment-empty">Nenhum arquivo selecionado.</p>
                 )}
               </section>
-              <button className="history-send-button" type="submit" disabled={!draft.trim() || sending || Boolean(pendingMessage)}>
-                {sending ? "Enviando..." : "Enviar mensagem"}
+              <button
+                className="history-send-button"
+                type="submit"
+                disabled={(!draft.trim() && selectedFiles.length === 0) || sending || Boolean(pendingMessage)}
+              >
+                {sending ? "Enviando..." : selectedFiles.length > 0 && !draft.trim()
+                  ? "Enviar anexo(s)"
+                  : selectedFiles.length > 0
+                    ? "Enviar mensagem e anexo(s)"
+                    : "Enviar mensagem"}
               </button>
             </form>
             {pendingMessage ? (
