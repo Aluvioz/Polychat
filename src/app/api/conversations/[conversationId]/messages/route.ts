@@ -138,7 +138,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   if (!result.ok) {
     const messages: Record<number, string> = {
-      400: "Informe uma mensagem de texto válida e um identificador de envio válido.",
+      400: "Informe um texto ou selecione anexos e forneça um identificador de envio válido.",
       401: "Sessão inválida ou expirada.",
       403: "Você não tem autorização para enviar mensagens nesta conversa.",
       409: "O identificador de envio já foi utilizado com outro conteúdo.",
