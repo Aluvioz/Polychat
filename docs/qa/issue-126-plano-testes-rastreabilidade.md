@@ -2,7 +2,7 @@
 
 **Projeto:** Polychat — aplicação de comunicação interna da FORD  
 **Issue:** [#126 — Definir plano de testes e rastreabilidade requisito-caso](https://github.com/Aluvioz/Polychat/issues/126)  
-**Versão:** 0.8 — 30/11/2026  
+**Versão:** 0.9 — 30/11/2026  
 **Status:** proposta de QA/PO para revisão; não representa homologação nem execução de testes  
 **Responsáveis pela validação:** SQA, desenvolvimento, liderança técnica e PO, conforme o tipo de teste
 
@@ -213,7 +213,7 @@ Os casos abaixo são especificações de teste. O executor deve completar pré-c
 | TC-UNIT-002 | Validar conta ativa, inativa, perfil ausente e role desconhecida | Somente conta ativa com perfil permitido prossegue | Especificado; artefato isolado/mock não equivale à implementação funcional |
 | TC-UNIT-003 | Submeter PDF/JPEG válidos e arquivos com extensão/MIME incompatíveis | Aceitar apenas formatos permitidos após validar conteúdo real; recusar arquivos falsificados | Unitário; pendente de implementação do fluxo de anexos |
 | TC-UNIT-004 | Aplicar regras/lista de termos mantidas pelo TI, incluindo palavrões | Resultado sinalizado conforme regra ativa; sem análise contextual/IA e sem bloqueio automático | Especificado; implementação pendente, Q-007 resolvida |
-| TC-INT-001 | Autenticar conta ativa por meio da integração Supabase Auth adotada para o projeto e carregar seu perfil | Identidade e perfil correspondem ao usuário validado pelo Supabase Auth | Integração; depende de Auth integrado e ambiente de teste configurado conforme ADR-003 e Q-025 |
+| TC-INT-001 | Autenticar conta ativa por meio da integração Supabase Auth adotada para o projeto e carregar seu perfil | Identidade e perfil correspondem ao usuário validado pelo Supabase Auth | Integração; a suíte clean-install da PR #124 passou a incluir login TI HTTP real em Supabase local descartável; execução #46528636029 ainda pendente. Homologação hospedada continua separada |
 | TC-INT-002 | Consultar/alterar perfil com políticas de autorização/RLS no PostgreSQL do Supabase em ambiente de teste | Aplicar exatamente as políticas aprovadas; acesso não autorizado negado | Integração; execução no banco real de teste pendente, não substituível por mock |
 | TC-INT-003 | TI provisiona conta com username único e perfil permitido | Conta criada apenas pelo fluxo administrativo; duplicidade rejeitada | Integração; Q-002/Q-006 resolvidas; implementação pendente |
 | TC-INT-004 | TI desativa uma conta já existente | Conta fica impedida de iniciar nova sessão; operação não pode ser feita por Usuário | Integração; depende de fluxo administrativo |
@@ -226,7 +226,7 @@ Os casos abaixo são especificações de teste. O executor deve completar pré-c
 | TC-INT-011 | Registrar leitura de mensagem por um usuário em uma conversa | Recibo, horário e contagem de não lidas são atualizados para o contexto correto, sem expor estado de leitura de outros usuários | Integração; RF-019 definido, implementação pendente |
 | TC-INT-012 | TI edita e exclui mensagem existente | Operação permitida apenas a TI, aplicada à mensagem correta e registrada em auditoria | Integração; RF-020 definido, implementação pendente |
 | TC-INT-013 | TI exporta conversa individual e de grupo | Exportação respeita o escopo autorizado, gera arquivo consistente e registra evento de auditoria | Integração; RF-021 definido, implementação pendente |
-| TC-INT-014 | Registrar, consultar e proteger eventos do catálogo de auditoria | Eventos requeridos são persistidos, consultáveis por TI e protegidos contra alteração/exclusão indevida | Integração; RF-022 definido, implementação pendente |
+| TC-INT-014 | Registrar, consultar e proteger eventos do catálogo de auditoria | Eventos requeridos são persistidos, consultáveis por TI e protegidos contra alteração/exclusão indevida | Parcial: script SQL de #124 na branch da PR #124 validou writer, ator, sanitização, grants, RLS e append-only (12/12 no Polyford dev); catálogo completo, callsites restantes e pesquisa HTTP protegida continuam pendentes |
 | TC-INT-015 | Forçar indisponibilidade, timeout, falha ou resposta inconclusiva do antimalware no fluxo de anexos | Anexo permanece bloqueado e não pode ser baixado; falha do scanner não impede o envio de mensagem de texto; evento técnico é registrado sem expor conteúdo | Integração; RF-011/RNF-010 definidos, implementação pendente (#117) |
 
 ### 9.2 Ponta a ponta (E2E)
@@ -276,7 +276,7 @@ Os casos abaixo são especificações de teste. O executor deve completar pré-c
 | TC-SEC-017 | Tentar consultar/alterar recibo de leitura de outro usuário | Acesso a estado de leitura é limitado ao contexto autorizado; manipulação de identificador não expõe leitura de terceiros | RF-019; não implementado |
 | TC-SEC-018 | Usuário tenta editar/excluir mensagem; TI executa ação privilegiada | Usuário é negado no servidor; TI é autorizado e a ação é auditada | RF-020; não implementado |
 | TC-SEC-019 | Usuário tenta exportar conversa; TI exporta conversa | Usuário é negado; exportação TI é autorizada e auditada, sem exigir justificativa ou segunda aprovação | RF-021; não implementado |
-| TC-SEC-020 | Usuário tenta consultar/modificar auditoria; TI consulta/gerencia registros | Usuário é negado; TI autorizado; logs não são alteráveis por usuários e não sofrem exclusão automática | RF-022; não implementado |
+| TC-SEC-020 | Usuário tenta consultar/modificar auditoria; TI consulta/gerencia registros | Usuário é negado; TI autorizado; logs não são alteráveis por usuários e não sofrem exclusão automática | Parcial: SQL #124 validou privilégios de `anon`/`authenticated`, acesso restrito a `service_role` e trigger append-only; negação/autorizações na rota HTTP serão verificadas pelo workflow #46528636029, ainda pendente |
 | TC-SEC-021 | Tentar baixar anexo usando sessão/identidade com permissão de upload, mas sem autorização vigente para download; repetir por ID conhecido e URL direta | Upload não concede automaticamente permissão de download; cada operação valida autorização atual no servidor; acesso não autorizado é negado e não revela conteúdo |
 | TC-SEC-022 | Tentar usar link temporário de download após o limite máximo de cinco minutos | Link expirado não permite novo acesso; expiração deve ser verificada no servidor/componente de entrega |
 | TC-SEC-023 | Emitir link temporário para participante e, antes do download, remover esse participante da conversa | O acesso ao anexo é revogado imediatamente, inclusive para link emitido anteriormente; a tentativa posterior é negada e registrada conforme política de auditoria |
@@ -469,6 +469,7 @@ A execução deve ocorrer por fatias, acompanhando a disponibilidade das funcion
 - 26/11/2026 — v0.6: harmoniza o estado das questões: Q-018 resolvida, Q-019 parcialmente aberta e Q-025 concluída; separa a decisão específica da ADR-005 da aprovação da stack; atualiza o limite de anexos para 10 MiB (10.485.760 bytes) e registra a situação de revisões/checks sem declarar testes funcionais executados.
 - 30/11/2026 — v0.7: reconcilia o inventário com a main após as PRs #178, #187, #185, #205 e #207; acrescenta estados independentes para RF/RNF, atualiza a evidência de PostgreSQL/RLS e explicita as lacunas de registros individuais e homologação.
 - 30/11/2026 — v0.8: incorpora a execução do teste SQL de auditoria privilegiada da branch da PR #124 no Polyford de desenvolvimento (12/12, rollback e zero fixtures remanescentes); atualiza o critério de integração PostgreSQL/RLS e mantém pendente a validação HTTP TI e a cobertura integral dos requisitos.
+- 30/11/2026 — v0.9: registra a execução de TC-INT-014/RF-022 por ambiente, branch, commit, dados sintéticos, procedimento, resultado e estado de aprovação; separa a aprovação técnica do subescopo PostgreSQL da aprovação formal do requisito.
 
 ## 18. Snapshot de rastreabilidade e estados independentes — 30/11/2026
 
@@ -575,3 +576,26 @@ A Issue #126 não está pronta para encerramento enquanto:
 3. as evidências E2E, segurança, compatibilidade, acessibilidade, desempenho e recuperação não forem produzidas quando os respectivos fluxos estiverem disponíveis;
 4. SQA e Tech Lead não registrarem revisão independente da versão atualizada.
 
+
+
+### 10.4 Registro de execução — TC-INT-014 / RF-022 (subescopo PostgreSQL)
+
+| Campo | Registro observado |
+|---|---|
+| Caso / requisito | TC-INT-014; RF-022; RNF-004 |
+| Artefato executado | `supabase/tests/issue_124_privileged_audit.integration.sql` |
+| Commit do arquivo | `5b2f6aad31159a3d901469b98b55cac68d348782` |
+| Branch | `feat/issue-124-audit-login-query` (PR #124; não integrada à `main`) |
+| Ambiente | Polyford — desenvolvimento; projeto `oixifpdfvrenlhvycszy`; PostgreSQL 17.11.0.019 |
+| Dados sintéticos | Três identidades Auth com UUIDs gerados durante a transação: TI ativo, Usuário ativo e TI inativo; e-mails `@test.invalid` |
+| Procedimento | Execução do conteúdo do arquivo versionado pela conexão Supabase autorizada; transação `BEGIN` com `ROLLBACK` obrigatório |
+| Resultado observado | **12/12 verificações aprovadas** (`checks=12`, `all_passed=true`) |
+| Cobertura verificada | RLS habilitado; ausência de policies públicas; privilégios de `anon`/`authenticated` negados; leitura/inserção de `service_role` sem UPDATE/DELETE/TRUNCATE; execução restrita do writer; gravação de login TI bem-sucedido e falho sem ator validado; sanitização recursiva; rejeição de ator comum/TI inativo; trigger append-only |
+| Verificação pós-rollback | Zero usuários Auth sintéticos, zero perfis sintéticos e zero eventos de auditoria sintéticos remanescentes |
+| Evidência | Resultado SQL do executor com `checks=12` e `all_passed=true`; consulta posterior com os três contadores iguais a zero. O conector não forneceu URL persistente de execução nem timestamp preciso; não se inventa link ou horário |
+| Implementado | Sim — script versionado na branch da PR #124 |
+| Executado | Sim — subescopo PostgreSQL, 12/12 |
+| Aprovado formalmente | Não — revisão SQA/Tech Lead ainda pendente |
+| Dependência / limite | Workflow clean-install #46528636029 ainda em execução na última consulta; login HTTP TI e pesquisa protegida via rota ainda não têm resultado final; o teste não comprova o catálogo operacional completo |
+
+O resultado acima aprova somente a execução técnica observada do subescopo PostgreSQL. Não aprova integralmente TC-INT-014, TC-SEC-020, RF-022 ou RNF-004.
