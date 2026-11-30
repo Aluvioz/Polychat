@@ -201,6 +201,49 @@ jobs:
           assert.equal(wrong.status,401); assert.equal(unknown.status,401);
           assert.deepEqual(await wrong.json(),await unknown.json());
           console.log('PASS: same generic HTTP rejection for wrong password and unknown account');
+
+          const userCookie=cookies.map(c=>c.split(';')[0]).join('; ');
+          const desktopUA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+          const ordinaryUserAudit=await fetch('http://127.0.0.1:3000/api/admin/audit?limit=10',{headers:{cookie:userCookie,'user-agent':desktopUA}});
+          assert.equal(ordinaryUserAudit.status,403,'Ordinary user must not query privileged audit');
+          console.log('PASS: ordinary user denied by protected audit route');
+
+          const tiUsername='qa127_ti_'+randomUUID().replaceAll('-','').slice(0,12);
+          const tiPassword='Qa127!'+randomUUID();
+          const tiCreate=await fetch(url+'/auth/v1/admin/users',{method:'POST',headers:adminHeaders,body:JSON.stringify({email:tiUsername+'@example.invalid',password:tiPassword,email_confirm:true})});
+          assert.ok(tiCreate.ok,'TI Auth fixture HTTP '+tiCreate.status);
+          const tiUser=await tiCreate.json();
+          assert.match(tiUser.id,/^[0-9a-f-]{36}$/);
+          const tiProfile=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"update public.profiles set username='"+tiUsername+"',role='ti',is_active=true where id='"+tiUser.id+"' returning id"],{encoding:'utf8'});
+          assert.ok(tiProfile.includes(tiUser.id),'Expected active TI profile fixture');
+
+          const tiLogin=await login(tiUsername,tiPassword);
+          assert.equal(tiLogin.status,200,'Positive TI HTTP login status');
+          const tiBody=await tiLogin.json();
+          assert.deepEqual(tiBody.user,{id:tiUser.id,username:tiUsername,role:'ti'});
+          const tiCookies=tiLogin.headers.getSetCookie();
+          const tiCookie=tiCookies.map(c=>c.split(';')[0]).join('; ');
+          for(const name of ['polychat_access_token','polychat_refresh_token']) {
+            const c=tiCookies.find(x=>x.startsWith(name+'='));
+            assert.ok(c && /HttpOnly/i.test(c) && /Secure/i.test(c) && /SameSite=Lax/i.test(c),'TI secure cookie attributes');
+          }
+          assert.equal(tiLogin.headers.get('cache-control'),'no-store');
+
+          const successAudit=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from public.privileged_action_audit where actor_profile_id='"+tiUser.id+"' and event_type='admin.login.succeeded' and outcome='success'"],{encoding:'utf8'}).trim();
+          assert.equal(successAudit,'1','Expected persisted TI login success audit event');
+
+          const auditSearch=await fetch('http://127.0.0.1:3000/api/admin/audit?eventType=admin.login.succeeded&limit=20',{headers:{cookie:tiCookie,'user-agent':desktopUA}});
+          assert.equal(auditSearch.status,200,'Active TI can query protected audit endpoint');
+          assert.equal(auditSearch.headers.get('cache-control'),'no-store');
+          const auditBody=await auditSearch.json();
+          assert.ok(auditBody.events.some(e=>e.actor_profile_id===tiUser.id && e.event_type==='admin.login.succeeded'));
+          console.log('PASS: real TI HTTP login, persisted audit event and protected audit search');
+
+          const failedTiLogin=await login(tiUsername,'Wrong-'+randomUUID());
+          assert.equal(failedTiLogin.status,401,'Known TI wrong password must be rejected');
+          const failedAudit=execFileSync('docker',['exec',db,'psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-Atc',"select count(*) from public.privileged_action_audit where actor_profile_id is null and event_type='admin.login.failed' and outcome='failure'"],{encoding:'utf8'}).trim();
+          assert.ok(Number(failedAudit)>=1,'Expected failed TI login audit event without unvalidated actor');
+          console.log('PASS: known TI authentication failure audited without trusting client actor');
           NODE
 
       - name: Stop disposable Supabase stack
