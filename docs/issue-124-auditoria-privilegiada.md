@@ -8,7 +8,7 @@
 
 O projeto mantém duas estruturas, sem terceira trilha paralela:
 
-- **Auditoria privilegiada:** `public.privileged_action_audit`, com writer SQL `public.write_privileged_audit_event` e módulo `src/audit/privileged-audit.mjs`. Acesso de aplicação é server-side.
+- **Auditoria privilegiada:** `public.privileged_action_audit`, com writer SQL `public.write_privileged_audit_event` e módulo central `src/audit/privileged-audit.mjs`. `src/audit/privileged-audit-rest.mjs` é somente um adaptador de transporte REST que delega validação do evento, validação do ator e sanitização ao writer central; não cria writer SQL nem uma terceira trilha. Acesso de aplicação é server-side.
 - **Auditoria genérica:** `public.audit_events`, com writer `src/audit/audit-events.mjs` e controles de retenção da Issue #102.
 
 A classificação do evento deve seguir o catálogo e a responsabilidade documentada. Não registrar o mesmo fato nas duas estruturas apenas por ser uma ação administrativa.
