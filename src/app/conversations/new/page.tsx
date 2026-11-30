@@ -76,7 +76,7 @@ export default function NewConversationPage() {
     <main className="conversations-shell">
       <header className="conversations-header">
         <Link className="conversations-brand" href="/conversations" aria-label="Voltar às conversas">
-<span>polychat</span>
+          <span>Polychat</span>
         </Link>
         <Link className="history-back" href="/conversations">Conversas</Link>
       </header>
