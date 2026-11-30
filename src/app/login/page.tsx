@@ -45,10 +45,7 @@ function LoginForm() {
     <main className="login-shell">
       <section className="login-card" aria-labelledby="login-title">
         <Link className="login-brand" href="/" aria-label="Voltar ao início">
-          <span className="login-brand-mark" aria-hidden="true">
-            P
-          </span>
-          <span>polychat</span>
+  <span>polychat</span>
         </Link>
         <p className="login-eyebrow">ACESSO CORPORATIVO · FORD</p>
         <h1 id="login-title">Entrar no Polychat</h1>
