@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#003478" />
+    <title>Polychat — Exemplo estático de histórico</title>
+    <link rel="stylesheet" href="../../../src/app/globals.css" />
+  </head>
+  <body>
+    <main class="conversations-shell history-shell">
+      <header class="conversations-header">
+        <div class="conversations-header-inner">
+          <a
+            class="conversations-brand"
+            href="lista.html"
+            aria-label="Polychat — voltar à demonstração de conversas"
+          >
+            <img
+              class="brand-symbol"
+              src="../../../public/assets/brand/polychat-symbol.png"
+              alt=""
+              width="192"
+              height="192"
+            />
+            <span>Polychat</span>
+          </a>
+          <div class="conversations-account">
+            <span class="conversation-username">Exemplo QA</span>
+            <a class="history-back" href="lista.html">
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M19 12H5m7 7-7-7 7-7" />
+              </svg>
+              Conversas
+            </a>
+          </div>
+        </div>
+      </header>
+      <section class="conversations-content history-content" aria-labelledby="history-title">
+        <div class="conversations-heading">
+          <div>
+            <p class="conversations-eyebrow">DEMONSTRAÇÃO HTML/CSS</p>
+            <h1 id="history-title">Conversa</h1>
+            <p class="conversations-subtitle">Histórico fictício para demonstrar o layout.</p>
+          </div>
+          <button class="conversations-refresh" type="button" disabled>Atualizar</button>
+        </div>
+        <div class="history-panel">
+          <div
+            class="history-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Área de rolagem do histórico"
+          >
+            <p class="history-end">Início do histórico fictício</p>
+            <ol class="history-message-list" aria-label="Histórico de mensagens de exemplo">
+              <li class="history-message">
+                <div class="history-message-meta">
+                  <span>Colaborador</span><time datetime="2026-11-30T14:20:00Z">30/11, 11:20</time>
+                </div>
+                <p>Bom dia, equipe! Tudo certo para a reunião?</p>
+              </li>
+              <li class="history-message history-message-own">
+                <div class="history-message-meta">
+                  <span>Você</span><time datetime="2026-11-30T14:21:00Z">30/11, 11:21</time>
+                </div>
+                <p>Sim. Já revisei as pendências do projeto.</p>
+              </li>
+              <li class="history-message">
+                <div class="history-message-meta">
+                  <span>Colaborador</span><time datetime="2026-11-30T14:22:00Z">30/11, 11:22</time>
+                </div>
+                <p>Precisamos confirmar o horário com os demais colaboradores.</p>
+              </li>
+              <li class="history-message history-message-own">
+                <div class="history-message-meta">
+                  <span>Você</span><time datetime="2026-11-30T14:23:00Z">30/11, 11:23</time>
+                </div>
+                <p>Vou organizar o material de apoio.</p>
+                <small>Leitura registrada: 30/11, 11:24</small>
+              </li>
+              <li class="history-message">
+                <div class="history-message-meta">
+                  <span>Colaborador</span><time datetime="2026-11-30T14:25:00Z">30/11, 11:25</time>
+                </div>
+                <p>Você pode compartilhar a versão revisada?</p>
+              </li>
+              <li class="history-message history-message-own">
+                <div class="history-message-meta">
+                  <span>Você</span><time datetime="2026-11-30T14:26:00Z">30/11, 11:26</time>
+                </div>
+                <p>Claro! Vou finalizar os ajustes antes do almoço.</p>
+                <small>Mensagem editada</small>
+              </li>
+              <li class="history-message">
+                <div class="history-message-meta">
+                  <span>Colaborador</span><time datetime="2026-11-30T14:30:00Z">30/11, 11:30</time>
+                </div>
+                <p>Combinado! Vou atualizar o documento.</p>
+              </li>
+            </ol>
+          </div>
+          <div class="history-composer">
+            <form class="history-composer-form" aria-label="Enviar mensagem (demonstração)">
+              <label for="message-body" class="sr-only">Mensagem</label>
+              <textarea
+                id="message-body"
+                rows="2"
+                placeholder="Escreva uma mensagem..."
+                disabled
+              ></textarea>
+              <button type="submit" disabled>
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
+                </svg>
+                Enviar
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+      <footer class="conversations-footer">POLYCHAT · EXEMPLO VISUAL SEM API</footer>
+    </main>
+  </body>
+</html>

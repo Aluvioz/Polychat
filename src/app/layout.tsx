@@ -3,17 +3,18 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Polychat | Comunicação interna",
-  description: "Plataforma de comunicação interna do Polychat para a FORD."
+  description: "Plataforma de comunicação interna do Polychat para a FORD.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#003478",
   width: "device-width",
-  initialScale: 1
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
-  children
+  children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {

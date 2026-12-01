@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#003478" />
+    <title>Polychat — Exemplo estático de conversas</title>
+    <link rel="stylesheet" href="../../../src/app/globals.css" />
+  </head>
+  <body>
+    <main class="conversations-shell">
+      <header class="conversations-header">
+        <div class="conversations-header-inner">
+          <a
+            class="conversations-brand"
+            href="lista.html"
+            aria-label="Polychat — exemplo de conversas"
+          >
+            <img
+              class="brand-symbol"
+              src="../../../public/assets/brand/polychat-symbol.png"
+              alt=""
+              width="192"
+              height="192"
+            />
+            <span>Polychat</span>
+          </a>
+          <div class="conversations-account">
+            <span class="conversation-username">Exemplo QA</span>
+            <button class="conversations-logout" type="button" disabled>Sair</button>
+          </div>
+        </div>
+      </header>
+      <section class="conversations-content" aria-labelledby="conversations-title">
+        <div class="conversations-heading">
+          <div>
+            <p class="conversations-eyebrow">DEMONSTRAÇÃO HTML/CSS · DADOS FICTÍCIOS</p>
+            <h1 id="conversations-title">Conversas</h1>
+            <p class="conversations-subtitle">
+              Exemplo estático: abra a primeira conversa para visualizar o histórico.
+            </p>
+          </div>
+          <div class="conversation-actions">
+            <button class="conversation-new-link" type="button" disabled>Nova conversa</button>
+            <button class="conversations-refresh" type="button" disabled>Atualizar</button>
+          </div>
+        </div>
+        <div class="conversation-search">
+          <label class="sr-only" for="conversation-search"
+            >Buscar conversas recentes (demonstração)</label
+          >
+          <svg
+            class="ui-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input
+            id="conversation-search"
+            type="search"
+            placeholder="Buscar conversas recentes"
+            disabled
+          />
+        </div>
+        <div class="conversation-list" aria-label="Lista de conversas demonstrativas">
+          <a class="conversation-link conversation-link-unread" href="historico.html">
+            <article class="conversation-item">
+              <div class="conversation-avatar" aria-hidden="true">G</div>
+              <div class="conversation-main">
+                <div class="conversation-title-row">
+                  <h2>Equipe de projetos</h2>
+                  <time datetime="2026-11-30T14:30:00Z">30/11, 11:30</time>
+                </div>
+                <div class="conversation-preview-row">
+                  <p>Combinado! Vou atualizar o documento.</p>
+                  <span class="conversation-unread" aria-label="3 mensagens não lidas">3</span>
+                </div>
+              </div>
+            </article>
+          </a>
+          <div class="conversation-link">
+            <article class="conversation-item">
+              <div class="conversation-avatar" aria-hidden="true">U</div>
+              <div class="conversation-main">
+                <div class="conversation-title-row">
+                  <h2>Conversa individual</h2>
+                  <time datetime="2026-11-30T14:30:00Z">30/11, 11:30</time>
+                </div>
+                <div class="conversation-preview-row"><p>Obrigado pelo retorno.</p></div>
+              </div>
+            </article>
+          </div>
+          <div class="conversation-link conversation-link-unread">
+            <article class="conversation-item">
+              <div class="conversation-avatar" aria-hidden="true">G</div>
+              <div class="conversation-main">
+                <div class="conversation-title-row">
+                  <h2>Suporte interno</h2>
+                  <time datetime="2026-11-30T14:30:00Z">30/11, 11:30</time>
+                </div>
+                <div class="conversation-preview-row">
+                  <p>Chamado atualizado.</p>
+                  <span class="conversation-unread" aria-label="1 mensagem não lida">1</span>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="conversation-link">
+            <article class="conversation-item">
+              <div class="conversation-avatar" aria-hidden="true">G</div>
+              <div class="conversation-main">
+                <div class="conversation-title-row">
+                  <h2>Planejamento semanal</h2>
+                  <time datetime="2026-11-30T14:30:00Z">30/11, 11:30</time>
+                </div>
+                <div class="conversation-preview-row">
+                  <p>
+                    Reunião às 15h. Esta prévia longa permite observar as reticências em telas
+                    estreitas.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <footer class="conversations-footer">POLYCHAT · EXEMPLO VISUAL SEM API</footer>
+    </main>
+  </body>
+</html>

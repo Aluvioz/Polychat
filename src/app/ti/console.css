@@ -37,6 +37,9 @@
 }
 
 .ti-brand-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 25px;
   font-weight: 800;
   letter-spacing: -1px;
